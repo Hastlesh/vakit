@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="z" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12806a"/><stop offset="1" stop-color="#06342b"/></linearGradient>
+    <linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1d37a"/><stop offset="1" stop-color="#c9a227"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#z)"/>
+  <!-- yıldızlar -->
+  <circle cx="96" cy="110" r="5" fill="#fff" opacity=".7"/><circle cx="150" cy="70" r="3.5" fill="#fff" opacity=".55"/><circle cx="420" cy="150" r="4" fill="#fff" opacity=".6"/><circle cx="380" cy="80" r="3" fill="#fff" opacity=".5"/>
+  <!-- hilal -->
+  <mask id="m"><rect width="512" height="512" fill="#fff"/><circle cx="332" cy="104" r="64" fill="#000"/></mask><circle cx="300" cy="128" r="70" fill="url(#a)" mask="url(#m)"/>
+  <!-- cami silueti -->
+  <g fill="url(#a)">
+    <rect x="96" y="214" width="20" height="200" rx="4"/><path d="M106 168 L120 214 L92 214 Z"/>
+    <rect x="396" y="214" width="20" height="200" rx="4"/><path d="M406 168 L420 214 L392 214 Z"/>
+    <path d="M156 414 V318 A100 100 0 0 1 356 318 V414 Z"/>
+    <rect x="140" y="400" width="232" height="28" rx="6"/>
+    <rect x="252" y="196" width="8" height="26" rx="3"/>
+  </g>
+  <path d="M232 414 V368 A24 24 0 0 1 280 368 V414 Z" fill="#06342b"/>
+</svg>
