@@ -101,7 +101,7 @@ fun VakitlerEkrani(d: UygulamaDurum) {
     val kalan = dk.sonrakiMs - simdi
     // vakit girince (kalan sıfırı geçince) yeniden hesapla
     val durum = if (kalan < 0) remember(simdi / 1000) { Takvim.durum(k, simdi) } else dk
-    val bugun = Takvim.bugun()
+    val bugun = Takvim.bugun(k)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Ust("Vakit") { IconButton({ d.ekran = Ekran.Ayarlar }) { Icon(Icons.Rounded.Settings, "Ayarlar") } }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -158,7 +158,7 @@ fun VakitlerEkrani(d: UygulamaDurum) {
 @Composable
 fun ImsakiyeEkrani(d: UygulamaDurum) {
     val k = d.a.konum ?: return
-    val bugun = remember { Takvim.bugun() }
+    val bugun = remember(k) { Takvim.bugun(k) }
     var kayma by remember { mutableIntStateOf(0) }
     val ilk = remember(kayma) { kotlinx.datetime.LocalDate(bugun.year, bugun.monthNumber, 1).plusAy(kayma) }
     val gunler = remember(ilk, k) { generateSequence(ilk) { Takvim.gunEkle(it, 1) }.takeWhile { it.monthNumber == ilk.monthNumber }.map { it to Takvim.gunVakit(k, it) }.toList() }

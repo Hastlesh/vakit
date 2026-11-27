@@ -28,8 +28,8 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         NSLocationWhenInUseUsageDescription: "Namaz vakitlerini ve kıble yönünü bulunduğun yere göre hesaplamak için. Konumun telefonundan dışarı gönderilmez."
         NSUserTrackingUsageDescription: "Reklamların sana daha uygun olması için kullanılır. İzin vermesen de uygulamanın tamamı ücretsiz çalışır."
-        # AdMob "Vakit iOS" henüz açılmadı → Google'ın örnek kimliği (yalnız test reklamı)
-        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
+        # AdMob "Vakit iOS" (şerit birimi Kopru.swift'te; Debug'da test birimi)
+        GADApplicationIdentifier: ca-app-pub-6396011409934303~4934755067
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
     settings:
@@ -41,6 +41,10 @@ targets:
         OTHER_LDFLAGS: [-framework, ComposeApp, -ObjC]
         "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+      configs:
+        # App Store imzası: profil adı testflight.sh'den gelir (PROFIL_UYGULAMA); boşsa etkisiz
+        Release:
+          PROVISIONING_PROFILE_SPECIFIER: $(PROFIL_UYGULAMA)
     preBuildScripts:
       - name: Kotlin çerçevesini derle
         script: |

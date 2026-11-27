@@ -182,7 +182,7 @@ actual object Bildirimler {
 /* ---------- reklam ---------- */
 object AdMob {
     // "Vakit" AdMob'da açılınca gerçek birim; şimdilik her iki derlemede Google'ın test birimi
-    val SERIT = if (BuildConfig.REKLAM_TEST) "ca-app-pub-3940256099942544/9214589741" else "ca-app-pub-3940256099942544/9214589741"
+    val SERIT = if (BuildConfig.REKLAM_TEST) "ca-app-pub-3940256099942544/9214589741" else "ca-app-pub-6396011409934303/8592150233"
 }
 
 @Composable

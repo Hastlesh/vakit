@@ -15,21 +15,28 @@ import kotlinx.datetime.toLocalDateTime
 
 /** Tarih/saat yardımcıları ve vakitlerin takvime yerleştirilmesi (ortak: Android + iOS + arka plan) */
 object Takvim {
-    private val tz get() = TimeZone.currentSystemDefault()
+    /**
+     * Konumun saat dilimi: Türkiye içindeki konumlar (81 il, Türkiye'deki GPS) her zaman Türkiye saati (UTC+3);
+     * telefonun saat dilimi yanlış ayarlı olsa da vakitler doğru görünür. Yurt dışındaki GPS konumu: telefonun saat dilimi.
+     */
+    private val TR = TimeZone.of("Europe/Istanbul")
+    fun bolge(k: Konum?): TimeZone =
+        if (k == null || (k.enlem in 35.8..42.2 && k.boylam in 25.6..44.9)) TR else TimeZone.currentSystemDefault()
 
     fun simdiMs(): Long = Clock.System.now().toEpochMilliseconds()
-    fun bugun(): LocalDate = Clock.System.now().toLocalDateTime(tz).date
+    fun bugun(k: Konum?): LocalDate = Clock.System.now().toLocalDateTime(bolge(k)).date
 
     fun gunVakit(k: Konum, g: LocalDate): GunVakit {
         // o günün öğle saatindeki saat dilimi farkı (yaz saati uygulayan ülkeler için)
+        val tz = bolge(k)
         val ogle = LocalDateTime(g, LocalTime(12, 0)).toInstant(tz)
         val fark = tz.offsetAt(ogle).totalSeconds / 3600.0
         val v = VakitHesap.hesapla(g.year, g.monthNumber, g.dayOfMonth, k.enlem, k.boylam, fark)
         return GunVakit(g.year, g.monthNumber, g.dayOfMonth, IntArray(6) { VakitHesap.dakika(v[it]) })
     }
 
-    /** Günün başlangıcından dakika → epoch ms */
-    fun ms(g: LocalDate, dk: Int): Long = g.atStartOfDayIn(tz).toEpochMilliseconds() + dk * 60_000L
+    /** Konumun yerel gününün başlangıcından dakika → epoch ms */
+    fun ms(k: Konum, g: LocalDate, dk: Int): Long = g.atStartOfDayIn(bolge(k)).toEpochMilliseconds() + dk * 60_000L
 
     fun gunEkle(g: LocalDate, n: Int): LocalDate = g.plus(DatePeriod(days = n))
 
@@ -37,14 +44,14 @@ object Takvim {
     data class Durum(val gun: GunVakit, val sonraki: Int, val kalanMs: Long, val sonrakiMs: Long, val simdiki: Int)
 
     fun durum(k: Konum, simdi: Long = simdiMs()): Durum {
-        val b = Instant.fromEpochMilliseconds(simdi).toLocalDateTime(tz).date
+        val b = Instant.fromEpochMilliseconds(simdi).toLocalDateTime(bolge(k)).date
         val gv = gunVakit(k, b)
         for (i in 0 until 6) {
-            val t = ms(b, gv.dk[i])
+            val t = ms(k, b, gv.dk[i])
             if (t > simdi) return Durum(gv, i, t - simdi, t, i - 1)   // simdiki -1: gece yarısından imsaka kadar (önceki günün yatsısı)
         }
         val yarin = gunEkle(b, 1)
-        val t = ms(yarin, gunVakit(k, yarin).dk[0])
+        val t = ms(k, yarin, gunVakit(k, yarin).dk[0])
         return Durum(gv, 6, t - simdi, t, 5)
     }
 
@@ -61,13 +68,13 @@ object Takvim {
         val k = a.konum ?: return emptyList()
         if (a.bildirim.none { it }) return emptyList()
         val liste = ArrayList<BildirimOlay>()
-        val b = bugun()
+        val b = bugun(k)
         for (n in 0..gunSayisi) {
             val g = gunEkle(b, n)
             val gv = gunVakit(k, g)
             for (i in 0 until 6) {
                 if (!a.bildirim.getOrElse(i) { false }) continue
-                val vakit = ms(g, gv.dk[i])
+                val vakit = ms(k, g, gv.dk[i])
                 val t = vakit - a.once * 60_000L
                 if (t <= simdi) continue
                 val ad = VAKIT_ADLARI[i]

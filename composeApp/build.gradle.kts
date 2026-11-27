@@ -50,8 +50,8 @@ android {
         versionCode = 1
         versionName = "1.0"
         buildConfigField("boolean", "REKLAM_TEST", "true")
-        // AdMob: "Vakit" uygulaması henüz açılmadı → Google'ın örnek uygulama kimliği (yalnız test reklamı)
-        manifestPlaceholders["admobUygulama"] = "ca-app-pub-3940256099942544~3347511713"
+        // AdMob "Vakit Android" (şerit birimi Platform.android.kt'de); deneme sürümünde Google'ın test kimliği
+        manifestPlaceholders["admobUygulama"] = "ca-app-pub-6396011409934303~9699996586"
     }
     buildFeatures { buildConfig = true }
     signingConfigs {
@@ -66,9 +66,12 @@ android {
         getByName("release") {
             if (sifre.isNotEmpty()) signingConfig = signingConfigs.getByName("yayin")
             isMinifyEnabled = false; manifestPlaceholders["uygAd"] = "Vakit"
-            buildConfigField("boolean", "REKLAM_TEST", "true")   // AdMob birimleri açılınca false
+            buildConfigField("boolean", "REKLAM_TEST", "false")   // gerçek AdMob birimleri
         }
-        getByName("debug") { applicationIdSuffix = ".deneme"; versionNameSuffix = "-deneme"; manifestPlaceholders["uygAd"] = "Vakit K" }
+        getByName("debug") {
+            applicationIdSuffix = ".deneme"; versionNameSuffix = "-deneme"; manifestPlaceholders["uygAd"] = "Vakit K"
+            manifestPlaceholders["admobUygulama"] = "ca-app-pub-3940256099942544~3347511713"   // yalnız test reklamı
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

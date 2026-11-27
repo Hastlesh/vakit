@@ -6,8 +6,12 @@ import ComposeApp
 /// Kotlin'in IosKopru arayüzünün iPhone karşılığı: Google Mobile Ads (yalnız alt şerit).
 final class Kopru: NSObject, IosKopru {
     static let paylasilan = Kopru()
-    // "Vakit iOS" AdMob'da açılınca gerçek birim yazılacak; şimdilik Google'ın test birimi
+    // AdMob "Vakit iOS" şerit birimi; Debug derlemesinde Google'ın test birimi
+    #if DEBUG
     private let seritBirimi = "ca-app-pub-3940256099942544/2435281174"
+    #else
+    private let seritBirimi = "ca-app-pub-6396011409934303/7143337190"
+    #endif
     private var basladi = false
     static let gosterim = ProcessInfo.processInfo.environment["VAKIT_GOSTERIM"] == "1"
 
