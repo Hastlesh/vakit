@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""App Store imzası — bulut Mac'te her çalıştırmada geçici dağıtım sertifikası + App Store profilleri.
+"""App Store imzası — bulut Mac'te imzalama sertifikası + App Store profilleri.
 
   python3 imza.py kur  <bundle_id> [<bundle_id> ...]   -> sertifika anahtarlığa, profiller Xcode'a; durum: $RUNNER_TEMP/imza.json
-  python3 imza.py temizle                               -> sertifika iptal, profiller silinir (her durumda çalışır)
+  python3 imza.py temizle                               -> profiller silinir (her durumda çalışır)
 
-Neden: hesapta kayıtlı cihaz yok (geliştirme profili oluşmuyor) ve Apple dağıtım sertifikası sayısını sınırlar;
-bu yüzden sertifika her çalıştırmada oluşturulup sonunda iptal edilir. Yüklenmiş sürümler etkilenmez.
+KALICI SERTİFİKA (önerilen, varsayılan): IOS_DIST_P12 (base64 .p12), IOS_DIST_P12_SIFRE, IOS_DIST_CERT_ID
+gizli değişkenleri verilirse o sertifika kullanılır ve ASLA iptal edilmez. Böylece Apple'dan "sertifikan
+iptal edildi" maili GELMEZ. Bu üçlüyü bir kez `apple_sertifika_kur.py` üretir; tüm uygulamalar aynı
+sertifikayı paylaşır (dağıtım sertifikası uygulamaya bağlı değildir, profiller uygulamaya özeldir).
+
+YEDEK YOL (gizliler yoksa): her çalıştırmada geçici dağıtım sertifikası üretilir ve sonunda iptal edilir
+(bu yol her seferinde Apple'dan iptal maili getirir — sadece gizliler kurulmadıysa devreye girer).
 Gerekli ortam: ANAHTAR (.p8 yolu), KID, ISS, RUNNER_TEMP. Bağımlılık: pyjwt, cryptography.
 """
 import base64, json, os, subprocess, sys, time, uuid, urllib.request, urllib.error
@@ -43,29 +48,8 @@ def kos(*a, **k):
     return subprocess.run(a, check=True, **k)
 
 
-def kur(paketler):
-    durum = {"sertifika": None, "profiller": []}
-    # 1) özel anahtar + CSR
-    anahtar, csr = os.path.join(TMP, "dagitim.key"), os.path.join(TMP, "dagitim.csr")
-    kos("openssl", "req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", anahtar, "-out", csr,
-        "-subj", "/CN=CI Dagitim/O=Celik Games/C=TR")
-    csr_metin = open(csr).read()
-    # 2) sertifika
-    s = istek("POST", "/certificates", {"data": {"type": "certificates", "attributes": {
-        "certificateType": "DISTRIBUTION", "csrContent": csr_metin}}})["data"]
-    durum["sertifika"] = s["id"]
-    json.dump(durum, open(DURUM, "w"))
-    cer = os.path.join(TMP, "dagitim.cer")
-    open(cer, "wb").write(base64.b64decode(s["attributes"]["certificateContent"]))
-    print("sertifika:", s["id"], s["attributes"].get("name"))
-    # 3) anahtarlık (p12)
-    pem, p12 = os.path.join(TMP, "dagitim.pem"), os.path.join(TMP, "dagitim.p12")
-    kos("openssl", "x509", "-inform", "DER", "-in", cer, "-out", pem)
-    psifre = uuid.uuid4().hex
-    # OpenSSL 3 'security import' ile uyumlu eski şifrelemeyi -legacy ile verir; LibreSSL'de bu seçenek yok
-    if subprocess.run(["openssl", "pkcs12", "-export", "-legacy", "-inkey", anahtar, "-in", pem, "-out", p12,
-                       "-passout", "pass:" + psifre]).returncode != 0:
-        kos("openssl", "pkcs12", "-export", "-inkey", anahtar, "-in", pem, "-out", p12, "-passout", "pass:" + psifre)
+def anahtarliga_al(p12, psifre):
+    """p12'yi geçici anahtarlığa yükler (codesign erişebilsin diye partition list ayarlanır)."""
     kos("security", "create-keychain", "-p", ZSIFRE, ZINCIR)
     kos("security", "set-keychain-settings", "-lut", "21600", ZINCIR)
     kos("security", "unlock-keychain", "-p", ZSIFRE, ZINCIR)
@@ -74,7 +58,47 @@ def kur(paketler):
         stdout=subprocess.DEVNULL)
     mevcut = subprocess.run(["security", "list-keychains", "-d", "user"], capture_output=True, text=True).stdout
     kos("security", "list-keychains", "-d", "user", "-s", ZINCIR, *[x.strip().strip('"') for x in mevcut.split()])
-    # 4) profiller
+
+
+def gecici_sertifika():
+    """Yedek yol: anında dağıtım sertifikası üretir, p12'ye paketler. (temizle() sonunda iptal eder.)"""
+    anahtar, csr = os.path.join(TMP, "dagitim.key"), os.path.join(TMP, "dagitim.csr")
+    kos("openssl", "req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", anahtar, "-out", csr,
+        "-subj", "/CN=CI Dagitim/O=Celik Games/C=TR")
+    csr_metin = open(csr).read()
+    s = istek("POST", "/certificates", {"data": {"type": "certificates", "attributes": {
+        "certificateType": "DISTRIBUTION", "csrContent": csr_metin}}})["data"]
+    cer = os.path.join(TMP, "dagitim.cer")
+    open(cer, "wb").write(base64.b64decode(s["attributes"]["certificateContent"]))
+    print("geçici sertifika:", s["id"], s["attributes"].get("name"))
+    pem, p12 = os.path.join(TMP, "dagitim.pem"), os.path.join(TMP, "dagitim.p12")
+    kos("openssl", "x509", "-inform", "DER", "-in", cer, "-out", pem)
+    psifre = uuid.uuid4().hex
+    # OpenSSL 3 'security import' ile uyumlu eski şifrelemeyi -legacy ile verir; LibreSSL'de bu seçenek yok
+    if subprocess.run(["openssl", "pkcs12", "-export", "-legacy", "-inkey", anahtar, "-in", pem, "-out", p12,
+                       "-passout", "pass:" + psifre]).returncode != 0:
+        kos("openssl", "pkcs12", "-export", "-inkey", anahtar, "-in", pem, "-out", p12, "-passout", "pass:" + psifre)
+    return s["id"], p12, psifre
+
+
+def kur(paketler):
+    durum = {"sertifika": None, "profiller": [], "kalici": False}
+    p12b64 = os.environ.get("IOS_DIST_P12", "").strip()
+    if p12b64:
+        # KALICI sertifika: p12 gizliden gelir, iptal edilmez
+        p12 = os.path.join(TMP, "dagitim.p12")
+        open(p12, "wb").write(base64.b64decode(p12b64))
+        psifre = os.environ["IOS_DIST_P12_SIFRE"].strip()
+        cert_id = os.environ["IOS_DIST_CERT_ID"].strip()
+        durum["kalici"] = True
+        print("kalıcı sertifika kullanılıyor:", cert_id)
+    else:
+        print("UYARI: kalıcı sertifika gizlileri (IOS_DIST_P12 vb.) yok — geçici sertifika üretilip iptal edilecek.")
+        cert_id, p12, psifre = gecici_sertifika()
+    durum["sertifika"] = cert_id
+    json.dump(durum, open(DURUM, "w"))
+    anahtarliga_al(p12, psifre)
+    # profiller (her uygulamanın paketi için, kullanılan sertifikaya bağlanır)
     klasorler = [os.path.expanduser("~/Library/MobileDevice/Provisioning Profiles"),
                  os.path.expanduser("~/Library/Developer/Xcode/UserData/Provisioning Profiles")]
     for k in klasorler:
@@ -88,7 +112,7 @@ def kur(paketler):
         ad = "CI " + p + " " + time.strftime("%Y%m%d%H%M%S")
         pr = istek("POST", "/profiles", {"data": {"type": "profiles", "attributes": {"name": ad, "profileType": "IOS_APP_STORE"},
             "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": b[0]["id"]}},
-                              "certificates": {"data": [{"type": "certificates", "id": s["id"]}]}}}})["data"]
+                              "certificates": {"data": [{"type": "certificates", "id": cert_id}]}}}})["data"]
         durum["profiller"].append(pr["id"])
         json.dump(durum, open(DURUM, "w"))
         icerik = base64.b64decode(pr["attributes"]["profileContent"])
@@ -106,9 +130,11 @@ def temizle():
     for pid in d.get("profiller", []):
         try: istek("DELETE", "/profiles/" + pid); print("profil silindi", pid)
         except Exception: pass
-    if d.get("sertifika"):
-        try: istek("DELETE", "/certificates/" + d["sertifika"]); print("sertifika iptal", d["sertifika"])
+    if d.get("sertifika") and not d.get("kalici"):
+        try: istek("DELETE", "/certificates/" + d["sertifika"]); print("geçici sertifika iptal", d["sertifika"])
         except Exception: pass
+    else:
+        print("kalıcı sertifika korunuyor (iptal edilmedi)")
     subprocess.run(["security", "delete-keychain", ZINCIR])
 
 

@@ -1,7 +1,7 @@
 # Vakit — imzalı iPhone sürümü üretip TestFlight'a (App Store Connect) yükler.
 # Yalnız elle çalışır (Actions → TestFlight → Run workflow). Mağazaya GÖNDERMEZ; inceleme ayrıca istenir.
-# Gizli değişkenler (Settings → Secrets → Actions): ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (.p8 dosyasının içeriği)
-# İmza: Xcode otomatik imza + App Store Connect API anahtarı (Admin) — sertifika/profil Apple'da bulutta yönetilir.
+# Gizli değişkenler: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 + kalıcı sertifika IOS_DIST_P12, IOS_DIST_P12_SIFRE, IOS_DIST_CERT_ID (apple_sertifika_kur.py üretir)
+# İmza: kalıcı dağıtım sertifikası (.p12 gizliden) kullanılır, profil her çalıştırmada üretilir; sertifika İPTAL EDİLMEZ (gizliler yoksa geçici sertifika yoluna düşer).
 name: TestFlight
 on:
   workflow_dispatch:
@@ -44,5 +44,5 @@ jobs:
           for p in $(find . -name Info.plist -not -path './build/*'); do /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $NO" "$p"; done
           echo "yapı numarası: $NO"
       - name: Arşivle ve TestFlight'a yükle
-        env: { KID: '${{ secrets.ASC_KEY_ID }}', ISS: '${{ secrets.ASC_ISSUER_ID }}' }
+        env: { KID: '${{ secrets.ASC_KEY_ID }}', ISS: '${{ secrets.ASC_ISSUER_ID }}', IOS_DIST_P12: '${{ secrets.IOS_DIST_P12 }}', IOS_DIST_P12_SIFRE: '${{ secrets.IOS_DIST_P12_SIFRE }}', IOS_DIST_CERT_ID: '${{ secrets.IOS_DIST_CERT_ID }}' }
         run: bash iosApp/testflight.sh
