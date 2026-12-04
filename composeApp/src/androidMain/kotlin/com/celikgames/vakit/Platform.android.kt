@@ -23,14 +23,6 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.viewinterop.AndroidView
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
 import java.lang.ref.WeakReference
 
 /** Uygulama bağlamı ve izin pencereleri (MainActivity atar). Arka planda (alarm, açılış) yalnız ctx kullanılır. */
@@ -177,28 +169,6 @@ actual object Bildirimler {
             ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
-}
-
-/* ---------- reklam ---------- */
-object AdMob {
-    // "Vakit" AdMob'da açılınca gerçek birim; şimdilik her iki derlemede Google'ın test birimi
-    val SERIT = if (BuildConfig.REKLAM_TEST) "ca-app-pub-3940256099942544/9214589741" else "ca-app-pub-6396011409934303/8592150233"
-}
-
-@Composable
-actual fun ReklamSeridi() {
-    val genislik = LocalConfiguration.current.screenWidthDp
-    AndroidView(
-        modifier = Modifier.fillMaxWidth(),
-        factory = { c ->
-            AdView(c).apply {
-                setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(c, genislik))
-                adUnitId = AdMob.SERIT
-                runCatching { loadAd(AdRequest.Builder().build()) }
-            }
-        },
-        onRelease = { it.destroy() },
-    )
 }
 
 actual fun pencereGuncelle() = Pencere.hepsiniGuncelle(AndroidBaglam.ctx)

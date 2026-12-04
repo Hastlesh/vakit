@@ -1,11 +1,5 @@
 package com.celikgames.vakit
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.UIKitView
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.cinterop.useContents
@@ -33,7 +27,6 @@ import platform.UIKit.UIImpactFeedbackGenerator
 import platform.UIKit.UIImpactFeedbackStyle
 import platform.UIKit.UINotificationFeedbackGenerator
 import platform.UIKit.UINotificationFeedbackType
-import platform.UIKit.UIView
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -48,10 +41,8 @@ import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
-/** Swift tarafındaki iPhone kütüphaneleri (Google Mobile Ads). Kopru.swift uygular. */
-interface IosKopru {
-    fun seritGorunum(): UIView
-}
+/** Swift tarafı köprüsü (Kopru.swift uygular). 1.1'den beri reklam yok; ileride gerekirse buraya eklenir. */
+interface IosKopru
 object IosAyar { var kopru: IosKopru? = null }
 
 private fun anaIs(is_: () -> Unit) = dispatch_async(dispatch_get_main_queue()) { is_() }
@@ -162,17 +153,6 @@ actual object Bildirimler {
     }
     actual fun tamZamanli(): Boolean = true
     actual fun tamZamanliAyarAc() {}
-}
-
-/** Gösterim modu (yalnız simülatör testi, CI): reklam alanı yer kaplamaz */
-internal fun gosterimModu(): Boolean = NSProcessInfo.processInfo.environment["VAKIT_GOSTERIM"] == "1"
-
-@OptIn(ExperimentalForeignApi::class)
-@Composable
-actual fun ReklamSeridi() {
-    val k = IosAyar.kopru ?: return
-    if (gosterimModu()) return
-    UIKitView(factory = { k.seritGorunum() }, modifier = Modifier.fillMaxWidth().height(50.dp))
 }
 
 actual fun pencereGuncelle() {}

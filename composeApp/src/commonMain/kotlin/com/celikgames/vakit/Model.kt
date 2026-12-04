@@ -23,6 +23,11 @@ data class Ayarlar(
     val tesbih: Int = 0,
     val tesbihHedef: Int = 33,
     val tesbihToplam: Int = 0,
+    /** Kur'an: kaldığı yer (0 = henüz okumadı), Arapça yazı boyutu, meal açık/kapalı */
+    val kuranSonSure: Int = 0,
+    val kuranSonAyet: Int = 0,
+    val arapcaBoyut: Int = 26,
+    val mealGoster: Boolean = true,
 )
 
 /** Bir günün vakitleri: gece yarısından dakika (yuvarlanmış) */

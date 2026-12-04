@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -39,10 +40,14 @@ fun App(d: UygulamaDurum) {
                     when (d.ekran) {
                         Ekran.KonumSec -> KonumEkrani(d)
                         Ekran.Ayarlar -> AyarlarEkrani(d)
+                        is Ekran.SureOku -> { val e = d.ekran as Ekran.SureOku; SureEkrani(d, e.n, e.ayet) }
                         Ekran.Ana -> when (d.sekme) {
                             Sekme.Vakitler -> VakitlerEkrani(d)
-                            Sekme.Imsakiye -> ImsakiyeEkrani(d)
+                            Sekme.Kuran -> KuranEkrani(d)
+                            Sekme.Dualar -> DualarEkrani(d)
                             Sekme.Kible -> KibleEkrani(d)
+                            Sekme.Diger -> DigerEkrani(d)
+                            Sekme.Imsakiye -> ImsakiyeEkrani(d)
                             Sekme.Tesbih -> TesbihEkrani(d)
                             Sekme.Esma -> EsmaEkrani(d)
                         }
@@ -53,14 +58,14 @@ fun App(d: UygulamaDurum) {
                     }
                 }
                 if (d.ekran == Ekran.Ana) {
-                    // Şerit reklam yalnız vakitler ve imsakiye ekranında (kıble, tesbih, esmâ sade kalır)
-                    Box(if (d.sekme == Sekme.Vakitler || d.sekme == Sekme.Imsakiye) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().height(0.dp)) { ReklamSeridi() }
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                        Sekme.entries.forEach { s ->
-                            NavigationBarItem(selected = d.sekme == s, onClick = { d.sekme = s }, label = { Text(s.ad, maxLines = 1) }, icon = {
+                        Sekme.ALT.forEach { s ->
+                            val secili = d.sekme == s || (s == Sekme.Diger && d.sekme !in Sekme.ALT)
+                            NavigationBarItem(selected = secili, onClick = { d.sekme = s }, label = { Text(s.ad, maxLines = 1) }, icon = {
                                 Icon(when (s) {
-                                    Sekme.Vakitler -> Icons.Rounded.Schedule; Sekme.Imsakiye -> Icons.Rounded.CalendarMonth
-                                    Sekme.Kible -> Icons.Rounded.Explore; Sekme.Tesbih -> Icons.Rounded.TouchApp; Sekme.Esma -> Icons.Rounded.AutoStories
+                                    Sekme.Vakitler -> Icons.Rounded.Schedule; Sekme.Kuran -> Icons.AutoMirrored.Rounded.MenuBook
+                                    Sekme.Dualar -> Icons.Rounded.VolunteerActivism; Sekme.Kible -> Icons.Rounded.Explore
+                                    else -> Icons.Rounded.GridView
                                 }, null)
                             })
                         }
@@ -163,7 +168,7 @@ fun ImsakiyeEkrani(d: UygulamaDurum) {
     val ilk = remember(kayma) { kotlinx.datetime.LocalDate(bugun.year, bugun.monthNumber, 1).plusAy(kayma) }
     val gunler = remember(ilk, k) { generateSequence(ilk) { Takvim.gunEkle(it, 1) }.takeWhile { it.monthNumber == ilk.monthNumber }.map { it to Takvim.gunVakit(k, it) }.toList() }
     Column(Modifier.fillMaxSize()) {
-        Ust("İmsakiye")
+        Ust("İmsakiye", { d.sekme = Sekme.Diger })
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ kayma-- }) { Icon(Icons.Rounded.ChevronLeft, "Önceki ay") }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -203,7 +208,7 @@ fun TesbihEkrani(d: UygulamaDurum) {
     val tur = if (a.tesbihHedef > 0) a.tesbih % a.tesbihHedef else a.tesbih
     val tamTur = if (a.tesbihHedef > 0) a.tesbih / a.tesbihHedef else 0
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Ust("Tesbih")
+        Ust("Tesbih", { d.sekme = Sekme.Diger })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(33, 99, 100, 0).forEach { h ->
                 FilterChip(a.tesbihHedef == h, { d.tesbihHedef(h) }, label = { Text(if (h == 0) "Sınırsız" else "$h") })
@@ -232,7 +237,7 @@ fun TesbihEkrani(d: UygulamaDurum) {
 @Composable
 fun EsmaEkrani(d: UygulamaDurum) {
     Column(Modifier.fillMaxSize()) {
-        Ust("Esmâ-ül Hüsnâ")
+        Ust("Esmâ-ül Hüsnâ", { d.sekme = Sekme.Diger })
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(ESMA) { i, (ad, anlam) ->
                 Kart {
@@ -322,7 +327,7 @@ fun AyarlarEkrani(d: UygulamaDurum) {
             Kart {
                 Text("Hesaplama yöntemi", fontWeight = FontWeight.SemiBold)
                 Soluk("Diyanet İşleri Başkanlığı: imsak 18°, yatsı 17°, ikindi asr-ı evvel (gölge boyu bir misli); temkin: güneş −7, öğle +5, ikindi +4, akşam +7 dakika. Vakitler internetsiz, telefonun içinde hesaplanır.", boyut = 13)
-                Soluk("Gizlilik: konumun ve ayarların yalnızca bu telefonda saklanır. Reklamlar Google AdMob tarafından gösterilir.", boyut = 13)
+                Soluk("Gizlilik: konumun ve ayarların yalnızca bu telefonda saklanır. Vakit tamamen ücretsizdir; reklam yoktur, hiçbir veri toplanmaz.", boyut = 13)
             }
             Spacer(Modifier.height(12.dp))
         }

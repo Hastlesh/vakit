@@ -4,12 +4,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-enum class Sekme(val ad: String) { Vakitler("Vakitler"), Imsakiye("İmsakiye"), Kible("Kıble"), Tesbih("Tesbih"), Esma("Esmâ") }
+/** Alt menüde ilk 5 sekme görünür; İmsakiye, Tesbih ve Esmâ "Diğer" sekmesinden açılır */
+enum class Sekme(val ad: String) {
+    Vakitler("Vakitler"), Kuran("Kur'an"), Dualar("Dualar"), Kible("Kıble"), Diger("Diğer"),
+    Imsakiye("İmsakiye"), Tesbih("Tesbih"), Esma("Esmâ");
+
+    companion object { val ALT = listOf(Vakitler, Kuran, Dualar, Kible, Diger) }
+}
 
 sealed interface Ekran {
     data object Ana : Ekran
     data object KonumSec : Ekran
     data object Ayarlar : Ekran
+    /** Sûre okuma (ayet: açılınca gidilecek ayet) */
+    data class SureOku(val n: Int, val ayet: Int) : Ekran
 }
 
 class UygulamaDurum {
@@ -38,6 +46,8 @@ class UygulamaDurum {
     fun geri(): Boolean = when {
         ekran == Ekran.KonumSec && a.konum != null -> { ekran = Ekran.Ana; true }
         ekran == Ekran.Ayarlar -> { ekran = Ekran.Ana; true }
+        ekran is Ekran.SureOku -> { ekran = Ekran.Ana; true }
+        ekran == Ekran.Ana && sekme !in Sekme.ALT -> { sekme = Sekme.Diger; true }
         ekran == Ekran.Ana && sekme != Sekme.Vakitler -> { sekme = Sekme.Vakitler; true }
         else -> false
     }
@@ -97,4 +107,10 @@ class UygulamaDurum {
     }
     fun tesbihSifirla() = degis { it.copy(tesbih = 0) }
     fun tesbihHedef(h: Int) = degis { it.copy(tesbihHedef = h) }
+
+    /* ---------- Kur'an ---------- */
+    fun sureAc(n: Int, ayet: Int) { sekme = Sekme.Kuran; ekran = Ekran.SureOku(n, ayet) }
+    fun kuranSonKaydet(n: Int, ayet: Int) { if (a.kuranSonSure != n || a.kuranSonAyet != ayet) degis { it.copy(kuranSonSure = n, kuranSonAyet = ayet) } }
+    fun arapcaBoyut(fark: Int) = degis { it.copy(arapcaBoyut = (it.arapcaBoyut + fark).coerceIn(18, 40)) }
+    fun mealDegis() = degis { it.copy(mealGoster = !it.mealGoster) }
 }

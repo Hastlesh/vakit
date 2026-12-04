@@ -4,34 +4,23 @@ options:
   bundleIdPrefix: com.celikgames
   deploymentTarget:
     iOS: "16.4"
-packages:
-  GoogleMobileAds:
-    url: https://github.com/googleads/swift-package-manager-google-mobile-ads
-    majorVersion: 11.0.0
 targets:
   Vakit:
     type: application
     platform: iOS
     sources:
       - Sources
-    dependencies:
-      - package: GoogleMobileAds
     info:
       path: Sources/Info.plist
       properties:
         CFBundleDisplayName: Vakit
-        CFBundleShortVersionString: "1.0"
+        CFBundleShortVersionString: "1.1"
         CFBundleVersion: "1"
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CADisableMinimumFrameDurationOnPhone: true
         NSLocationWhenInUseUsageDescription: "Namaz vakitlerini ve kıble yönünü bulunduğun yere göre hesaplamak için. Konumun telefonundan dışarı gönderilmez."
-        NSUserTrackingUsageDescription: "Reklamların sana daha uygun olması için kullanılır. İzin vermesen de uygulamanın tamamı ücretsiz çalışır."
-        # AdMob "Vakit iOS" (şerit birimi Kopru.swift'te; Debug'da test birimi)
-        GADApplicationIdentifier: ca-app-pub-6396011409934303~4934755067
-        SKAdNetworkItems:
-          - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.celikgames.vakit

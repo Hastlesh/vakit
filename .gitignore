@@ -11,3 +11,7 @@ iosApp/*.xcodeproj/
 *sifre*
 imza/
 ekran/
+
+# kiþisel ekran kayýtlarý (App Review videolarý) — açýk depoya KONMAZ
+tasarim/inceleme_video/
+*.mp4

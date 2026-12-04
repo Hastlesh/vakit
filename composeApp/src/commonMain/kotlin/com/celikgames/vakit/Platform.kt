@@ -1,7 +1,5 @@
 package com.celikgames.vakit
 
-import androidx.compose.runtime.Composable
-
 /** Küçük anahtar-değer deposu (yalnız bu telefonda). Android: SharedPreferences · iOS: NSUserDefaults. */
 expect object Depo {
     fun oku(anahtar: String): String?
@@ -38,10 +36,6 @@ expect object Bildirimler {
 }
 
 data class BildirimOlay(val ms: Long, val baslik: String, val metin: String)
-
-/** Ekranın altındaki şerit reklam */
-@Composable
-expect fun ReklamSeridi()
 
 /** Ana ekran parçacığını günceller (Android). iOS: şimdilik yok. */
 expect fun pencereGuncelle()

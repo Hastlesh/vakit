@@ -1,6 +1,4 @@
 import SwiftUI
-import AppTrackingTransparency
-import GoogleMobileAds
 import UserNotifications
 import ComposeApp
 
@@ -26,7 +24,6 @@ struct VakitApp: App {
             KotlinEkran().ignoresSafeArea()
                 .onChange(of: evre) { yeni in
                     if yeni == .active {
-                        Kopru.paylasilan.reklamlariBaslat()
                         MainViewControllerKt.oneGeldi(d: nil)   // bildirimleri önümüzdeki 10 güne yeniden kur
                     }
                 }

@@ -28,8 +28,7 @@ kotlin {
         androidMain.dependencies {
             implementation("androidx.activity:activity-compose:1.10.1")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-            // Reklam: AdMob (yalnız ana ekranın altında şerit; tam ekran reklam yok)
-            implementation("com.google.android.gms:play-services-ads:23.6.0")
+            // 1.1'den itibaren tamamen reklamsız (AdMob kaldırıldı)
         }
     }
 }
@@ -47,11 +46,8 @@ android {
         applicationId = "com.celikgames.vakit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
-        buildConfigField("boolean", "REKLAM_TEST", "true")
-        // AdMob "Vakit Android" (şerit birimi Platform.android.kt'de); deneme sürümünde Google'ın test kimliği
-        manifestPlaceholders["admobUygulama"] = "ca-app-pub-6396011409934303~9699996586"
+        versionCode = 2
+        versionName = "1.1"
     }
     buildFeatures { buildConfig = true }
     signingConfigs {
@@ -65,12 +61,13 @@ android {
     buildTypes {
         getByName("release") {
             if (sifre.isNotEmpty()) signingConfig = signingConfigs.getByName("yayin")
-            isMinifyEnabled = false; manifestPlaceholders["uygAd"] = "Vakit"
-            buildConfigField("boolean", "REKLAM_TEST", "false")   // gerçek AdMob birimleri
+            // R8 küçültme: kullanılmayan kod/kaynak atılır (paket ~yarı boyut)
+            isMinifyEnabled = true; isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            manifestPlaceholders["uygAd"] = "Vakit"
         }
         getByName("debug") {
             applicationIdSuffix = ".deneme"; versionNameSuffix = "-deneme"; manifestPlaceholders["uygAd"] = "Vakit K"
-            manifestPlaceholders["admobUygulama"] = "ca-app-pub-3940256099942544~3347511713"   // yalnız test reklamı
         }
     }
     compileOptions {

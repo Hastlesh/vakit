@@ -8,7 +8,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import com.google.android.gms.ads.MobileAds
 import java.lang.ref.WeakReference
 
 class MainActivity : ComponentActivity() {
@@ -30,7 +29,6 @@ class MainActivity : ComponentActivity() {
         }
         AndroidBaglam.konumIzniIste = { s -> konumSonuc = s; konumPenceresi.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) }
         Bildirimler.kanalKur()
-        runCatching { MobileAds.initialize(this) {} }
         durum = UygulamaDurum()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
