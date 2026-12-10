@@ -10,7 +10,6 @@ import platform.AVFAudio.AVSpeechBoundary
 import platform.AVFAudio.setActive
 import platform.AVFAudio.AVSpeechSynthesisVoice
 import platform.AVFAudio.AVSpeechSynthesisVoiceGender
-import platform.AVFAudio.AVSpeechSynthesisVoiceQuality
 import platform.AVFAudio.AVSpeechSynthesizer
 import platform.AVFAudio.AVSpeechSynthesizerDelegateProtocol
 import platform.AVFAudio.AVSpeechUtterance
@@ -103,12 +102,12 @@ actual object Seslendir {
         AVSpeechSynthesisVoice.speechVoices().filterIsInstance<AVSpeechSynthesisVoice>()
             .filter { it.language.startsWith("tr") }
             .sortedWith(compareByDescending<AVSpeechSynthesisVoice> { it.gender == AVSpeechSynthesisVoiceGender.AVSpeechSynthesisVoiceGenderMale }
-                .thenByDescending { it.quality.value })
+                .thenByDescending { it.quality.toLong() })
 
     actual fun sesler(): List<Pair<String, String>> = turkceSesler().map { v ->
-        val kalite = when (v.quality) {
-            AVSpeechSynthesisVoiceQuality.AVSpeechSynthesisVoiceQualityPremium -> " (Üstün)"
-            AVSpeechSynthesisVoiceQuality.AVSpeechSynthesisVoiceQualityEnhanced -> " (Gelişmiş)"
+        val kalite = when (v.quality.toLong()) {
+            3L -> " (Üstün)"
+            2L -> " (Gelişmiş)"
             else -> ""
         }
         v.identifier to (v.name + kalite)
