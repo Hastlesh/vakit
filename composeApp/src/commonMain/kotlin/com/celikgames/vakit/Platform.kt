@@ -35,7 +35,33 @@ expect object Bildirimler {
     fun tamZamanliAyarAc()
 }
 
-data class BildirimOlay(val ms: Long, val baslik: String, val metin: String)
+/**
+ * ses: ezan | sabah | kisa | bildirim | sessiz | zil · vakit: 0-5 (İmsak…Yatsı)
+ * Android: ezan/sabah tam okunur (önplan hizmeti, "Durdur" düğmesi). iPhone: bildirim sesi en fazla 30 sn → kısa ezan çalar,
+ * bildirime dokununca ya da uygulama açıkken tam ezan okunur.
+ */
+data class BildirimOlay(val ms: Long, val baslik: String, val metin: String, val ses: String = "bildirim", val vakit: Int = 0)
+
+/** Uygulamanın içindeki ses dosyaları (ezan_normal, ezan_sabah, kisa_ezan, kisa_sabah, zil) ve internetten ses (tilavet). */
+expect object Oynatici {
+    /** Uygulamaya gömülü sesi çal (önceki çalan durur). bitti: sonuna gelince / durdurulunca */
+    fun yerel(ad: String, bitti: () -> Unit = {})
+    /** İnternetteki sesi çal (https) */
+    fun uzak(url: String, bitti: (Boolean) -> Unit)
+    fun dur()
+    fun caliyor(): Boolean
+}
+
+/** Telefonun Türkçe metin okuma sesi (meal dinleme). Her parça başlayınca/bitince olay(tip, id): basla | bitti | hata */
+expect object Seslendir {
+    fun hazir(): Boolean
+    fun konus(parcalar: List<Pair<String, String>>, hiz: Double)
+    fun sus()
+    var olay: ((String, String) -> Unit)?
+}
+
+/** iPhone mu (bildirim sesi 30 sn sınırı açıklaması için) */
+expect val IPHONE: Boolean
 
 /** Ana ekran parçacığını günceller (Android). iOS: şimdilik yok. */
 expect fun pencereGuncelle()

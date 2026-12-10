@@ -3,6 +3,8 @@ package com.celikgames.vakit
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 
 /** Alt menüde ilk 5 sekme görünür; İmsakiye, Tesbih ve Esmâ "Diğer" sekmesinden açılır */
 enum class Sekme(val ad: String) {
@@ -21,6 +23,7 @@ sealed interface Ekran {
 }
 
 class UygulamaDurum {
+    private val kapsam = MainScope()
     var a by mutableStateOf(Takvim.ayarlariOku()); private set
     var sekme by mutableStateOf(Sekme.Vakitler)
     var ekran by mutableStateOf<Ekran>(if (a.konum == null) Ekran.KonumSec else Ekran.Ana)
@@ -46,7 +49,7 @@ class UygulamaDurum {
     fun geri(): Boolean = when {
         ekran == Ekran.KonumSec && a.konum != null -> { ekran = Ekran.Ana; true }
         ekran == Ekran.Ayarlar -> { ekran = Ekran.Ana; true }
-        ekran is Ekran.SureOku -> { ekran = Ekran.Ana; true }
+        ekran is Ekran.SureOku -> { dinlemeDur(); ekran = Ekran.Ana; true }
         ekran == Ekran.Ana && sekme !in Sekme.ALT -> { sekme = Sekme.Diger; true }
         ekran == Ekran.Ana && sekme != Sekme.Vakitler -> { sekme = Sekme.Vakitler; true }
         else -> false
@@ -109,8 +112,91 @@ class UygulamaDurum {
     fun tesbihHedef(h: Int) = degis { it.copy(tesbihHedef = h) }
 
     /* ---------- Kur'an ---------- */
-    fun sureAc(n: Int, ayet: Int) { sekme = Sekme.Kuran; ekran = Ekran.SureOku(n, ayet) }
-    fun kuranSonKaydet(n: Int, ayet: Int) { if (a.kuranSonSure != n || a.kuranSonAyet != ayet) degis { it.copy(kuranSonSure = n, kuranSonAyet = ayet) } }
+    fun sureAc(n: Int, ayet: Int) { dinlemeDur(); sekme = Sekme.Kuran; ekran = Ekran.SureOku(n, ayet) }
+
+    /** Okuma yeri + hatim ilerlemesi + günlük okuma (kaydırınca çağrılır) */
+    fun kuranSonKaydet(n: Int, ayet: Int) {
+        val once = a.okunan[n] ?: 0
+        val bugun = Takvim.bugun(a.konum).toString()
+        if (a.kuranSonSure == n && a.kuranSonAyet == ayet && ayet <= once) return
+        degis { s ->
+            var y = s.copy(kuranSonSure = n, kuranSonAyet = ayet)
+            if (ayet > once) {
+                val fark = ayet - once
+                y = y.copy(okunan = s.okunan + (n to ayet),
+                    bugunGun = bugun, bugunOkunan = (if (s.bugunGun == bugun) s.bugunOkunan else 0) + fark)
+            }
+            y
+        }
+        if (Hatim.toplamOkunan(a.okunan) >= TOPLAM_AYET) {
+            degis { it.copy(okunan = emptyMap(), hatimSayisi = it.hatimSayisi + 1) }
+            mesaj = "🎉 Hatmini tamamladın! Allah kabul etsin. (${a.hatimSayisi}. hatim)"
+        }
+    }
+    val bugunOkunan: Int get() = if (a.bugunGun == Takvim.bugun(a.konum).toString()) a.bugunOkunan else 0
+    fun hedefDegis(ayet: Int) = degis { it.copy(gunlukHedef = ayet) }
+    fun hatimSifirla() = degis { it.copy(okunan = emptyMap()) }
+
+    /* ---------- dinleme: meal (telefonun Türkçe sesi) ya da hafız (tilavet) ---------- */
+    var dinlenen by mutableStateOf<Pair<Int, Int>?>(null); private set
+    var dinlemeModu by mutableStateOf<String?>(null); private set
+    private var dinlemeIcerik: SureIcerik? = null
+
+    init { Seslendir.olay = { tip, id -> mealOlay(tip, id) } }
+
+    fun dinle(mod: String, n: Int, ayet: Int, ic: SureIcerik) {
+        dinlemeDur()
+        dinlemeModu = mod; dinlemeIcerik = ic
+        ayetCal(n, ayet.coerceIn(1, ic.a.size))
+    }
+
+    private fun ayetCal(n: Int, ayet: Int) {
+        val ic = dinlemeIcerik ?: return
+        if (ayet > ic.a.size) { dinlemeDur(); mesaj = "Sûre bitti"; return }
+        dinlenen = n to ayet
+        kuranSonKaydet(n, ayet)
+        when (dinlemeModu) {
+            "meal" -> Seslendir.konus(listOf("$n:$ayet" to ic.a[ayet - 1][1]), a.sesHizi)
+            "hafiz" -> kapsam.launch {
+                val url = TilavetKaynagi.url(n, ayet)
+                if (url == null) { dinlemeDur(); mesaj = "Hafız sesi alınamadı. İnternet bağlantını kontrol et."; return@launch }
+                if (dinlenen != (n to ayet)) return@launch
+                Oynatici.uzak(url) { ok ->
+                    if (dinlenen != (n to ayet)) return@uzak
+                    if (ok) ayetCal(n, ayet + 1) else { dinlemeDur(); mesaj = "Hafız sesi çalınamadı." }
+                }
+            }
+        }
+    }
+
+    private fun mealOlay(tip: String, id: String) {
+        val d = dinlenen ?: return
+        if (dinlemeModu != "meal" || id != "${d.first}:${d.second}") return
+        when (tip) { "bitti" -> ayetCal(d.first, d.second + 1); "hata" -> dinlemeDur() }
+    }
+
+    fun dinlemeDur() {
+        val mod = dinlemeModu
+        dinlemeModu = null; dinlenen = null; dinlemeIcerik = null
+        if (mod == "meal") Seslendir.sus()
+        if (mod == "hafiz") Oynatici.dur()
+    }
+    fun sesHiziDegis() = degis { it.copy(sesHizi = when (it.sesHizi) { 1.0 -> 1.25; 1.25 -> 0.85; else -> 1.0 }) }
+
+    /* ---------- ezan sesi ayarları ---------- */
+    fun ezanSesDegis(i: Int, ses: String) { degis { it.copy(ezanSes = it.ezanSes.toMutableList().also { l -> while (l.size < 6) l += "bildirim"; l[i] = ses }) }; Takvim.bildirimleriKur() }
+    fun onceSesDegis(ses: String) { degis { it.copy(onceSes = ses) }; Takvim.bildirimleriKur() }
+    var onizlenen by mutableStateOf<String?>(null); private set
+    /** Ayarlarda sesi dinle (tekrar basınca durur) */
+    fun onizle(ses: String, vakit: Int) {
+        if (onizlenen != null) { Oynatici.dur(); onizlenen = null; return }
+        val dosya = when (ses) {
+            "ezan" -> if (vakit == 0) "ezan_sabah" else "ezan_normal"; "sabah" -> "ezan_sabah"
+            "kisa" -> if (vakit == 0) "kisa_sabah" else "kisa_ezan"; "zil" -> "zil"; else -> null
+        } ?: run { mesaj = "Bu seçenekte telefonun kendi bildirim sesi çalar"; return }
+        onizlenen = ses
+        Oynatici.yerel(dosya) { onizlenen = null }
+    }
     fun arapcaBoyut(fark: Int) = degis { it.copy(arapcaBoyut = (it.arapcaBoyut + fark).coerceIn(18, 40)) }
     fun mealDegis() = degis { it.copy(mealGoster = !it.mealGoster) }
 }

@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
         }
         AndroidBaglam.konumIzniIste = { s -> konumSonuc = s; konumPenceresi.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) }
         Bildirimler.kanalKur()
+        Seslendir.kur(this)
         durum = UygulamaDurum()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {

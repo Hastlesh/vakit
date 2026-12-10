@@ -132,18 +132,14 @@ actual object Bildirimler {
     private val ctx get() = AndroidBaglam.ctx
     private val am get() = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    fun kanalKur() {
-        val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(KANAL) == null)
-            nm.createNotificationChannel(NotificationChannel(KANAL, "Vakit bildirimleri", NotificationManager.IMPORTANCE_HIGH).apply { description = "Namaz vakti girince ya da girmeden önce" })
-    }
+    fun kanalKur() = SesKanallari.kur(ctx)
 
     actual fun izinVar(): Boolean = Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     actual fun izinIste(sonuc: (Boolean) -> Unit) { if (izinVar()) sonuc(true) else AndroidBaglam.bildirimIzniIste(sonuc) }
 
     private fun niyet(i: Int, o: BildirimOlay?): PendingIntent {
         val n = Intent(ctx, VakitAlarmi::class.java).setAction("com.celikgames.vakit.BILDIRIM.$i")
-        if (o != null) n.putExtra("baslik", o.baslik).putExtra("metin", o.metin).putExtra("ms", o.ms)
+        if (o != null) n.putExtra("baslik", o.baslik).putExtra("metin", o.metin).putExtra("ms", o.ms).putExtra("ses", o.ses).putExtra("vakit", o.vakit)
         return PendingIntent.getBroadcast(ctx, i, n, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -172,3 +168,5 @@ actual object Bildirimler {
 }
 
 actual fun pencereGuncelle() = Pencere.hepsiniGuncelle(AndroidBaglam.ctx)
+
+actual val IPHONE: Boolean = false

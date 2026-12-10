@@ -21,9 +21,17 @@ class VakitAlarmi : BroadcastReceiver() {
         // Telefon kapalıyken kaçırılan eski bildirimi (10 dk'dan eski) gösterme
         if (ms > 0 && System.currentTimeMillis() - ms > 10 * 60_000L) { yenile(); return }
         if (Bildirimler.izinVar()) {
-            Bildirimler.kanalKur()
+            SesKanallari.kur(c)
+            val ses = i.getStringExtra("ses") ?: "bildirim"
+            val vakit = i.getIntExtra("vakit", 0)
+            // Tam ezan: önplan hizmeti okur (kesin alarmdan başlatmaya izin var); olmazsa kısa ezanlı bildirime düşer
+            if (ses == "ezan" || ses == "sabah") {
+                val s = Intent(c, EzanServisi::class.java).putExtra("baslik", baslik).putExtra("metin", i.getStringExtra("metin"))
+                    .putExtra("ses", if (ses == "ezan" && vakit == 0) "sabah" else ses)
+                if (runCatching { c.startForegroundService(s) }.isSuccess) { yenile(); return }
+            }
             val ac = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
-            val n = Notification.Builder(c, Bildirimler.KANAL)
+            val n = Notification.Builder(c, SesKanallari.kanal(ses, vakit))
                 .setSmallIcon(R.drawable.bildirim)
                 .setContentTitle(baslik)
                 .setContentText(i.getStringExtra("metin"))

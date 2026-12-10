@@ -300,17 +300,44 @@ fun AyarlarEkrani(d: UygulamaDurum) {
             Kart {
                 if (!d.bildirimIzni && a.bildirim.any { it }) Soluk("Bildirim izni kapalı. Telefonun ayarlarından açmazsan bildirim gelmez.", boyut = 13)
                 VAKIT_ADLARI.forEachIndexed { i, ad ->
+                    val acik = a.bildirim.getOrElse(i) { false } && d.bildirimIzni
+                    var menu by remember { mutableStateOf(false) }
+                    val ses = a.ezanSes.getOrElse(i) { "bildirim" }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Icon(VAKIT_IKON[i], null, tint = MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.width(12.dp))
-                        Text(ad, Modifier.weight(1f), fontSize = 16.sp)
-                        Switch(a.bildirim.getOrElse(i) { false } && d.bildirimIzni, { d.bildirimDegis(i, it) })
+                        Column(Modifier.weight(1f)) {
+                            Text(ad, fontSize = 16.sp)
+                            if (acik) Box {
+                                Text(EZAN_SESLERI.firstOrNull { it.first == ses }?.second ?: "Bildirim sesi", color = MaterialTheme.colorScheme.primary,
+                                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { menu = true }.padding(vertical = 2.dp))
+                                DropdownMenu(menu, { menu = false }) {
+                                    EZAN_SESLERI.forEach { (k, adS) ->
+                                        DropdownMenuItem({ Text(adS) }, { menu = false; d.ezanSesDegis(i, k) },
+                                            leadingIcon = { if (k == ses) Icon(Icons.Rounded.Check, null) })
+                                    }
+                                }
+                            }
+                        }
+                        if (acik && ses in setOf("ezan", "sabah", "kisa")) IconButton({ d.onizle(ses, i) }) {
+                            Icon(if (d.onizlenen != null) Icons.Rounded.StopCircle else Icons.Rounded.PlayCircle, "Sesi dinle", tint = MaterialTheme.colorScheme.primary)
+                        }
+                        Switch(acik, { d.bildirimDegis(i, it) })
                     }
                 }
+                if (IPHONE && a.bildirim.any { it }) Soluk("iPhone'da bildirim sesi en fazla 30 saniye olabildiği için vakit girince kısa ezan çalar; bildirime dokununca ya da uygulama açıkken ezanın tamamı okunur.", boyut = 12)
+                else if (a.bildirim.any { it }) Soluk("Tam ezan, telefon sessiz ya da titreşimdeyken okunmaz; okunurken bildirimdeki \"Durdur\" ile susturabilirsin.", boyut = 12)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                Text("Ne zaman haber verilsin?", fontWeight = FontWeight.SemiBold)
+                Text("Vakitten önce de hatırlat", fontWeight = FontWeight.SemiBold)
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0, 5, 10, 15, 30, 45).forEach { m -> FilterChip(a.once == m, { d.onceDegis(m) }, label = { Text(if (m == 0) "Vakit girince" else "$m dk önce") }) }
+                    listOf(0, 5, 10, 15, 30, 45).forEach { m -> FilterChip(a.once == m, { d.onceDegis(m) }, label = { Text(if (m == 0) "Hayır" else "$m dk önce") }) }
+                }
+                if (a.once > 0) {
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
+                        ONCE_SESLERI.forEach { (k, adS) -> FilterChip(a.onceSes == k, { d.onceSesDegis(k) }, label = { Text(adS) }) }
+                        if (a.onceSes == "zil") IconButton({ d.onizle("zil", 0) }) { Icon(Icons.Rounded.PlayCircle, "Zili dinle", tint = MaterialTheme.colorScheme.primary) }
+                    }
                 }
                 if (!d.tamZamanli && a.bildirim.any { it }) {
                     Soluk("Bildirimlerin dakikası dakikasına gelmesi için telefonun \"Alarm ve hatırlatıcılar\" izni gerekli; yoksa birkaç dakika gecikebilir.", boyut = 13)

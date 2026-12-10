@@ -2,6 +2,7 @@ package com.celikgames.vakit
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -44,7 +45,8 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 @Serializable data class Sure(val n: Int, val ad: String, val ayet: Int)
 @Serializable data class SureIcerik(val n: Int, val a: List<List<String>>)
-@Serializable data class Dua(val ad: String, val kat: String, val ar: String, val okunus: String, val anlam: String, val kaynak: String = "")
+@Serializable data class Dua(val ad: String, val kat: String, val ar: String, val okunus: String, val anlam: String, val kaynak: String = "",
+    val sure: Int? = null, val ayet: Int? = null)
 
 object KuranVeri {
     private var sureler: List<Sure>? = null
@@ -81,9 +83,18 @@ fun KuranEkrani(d: UygulamaDurum) {
         val q = trKucuk(ara.trim()).filter { it.isLetterOrDigit() }
         if (q.isEmpty()) sureler else sureler.filter { trKucuk(it.ad).filter { c -> c.isLetterOrDigit() }.contains(q) || it.n.toString() == q }
     }
+    var bolum by remember { mutableStateOf(0) }   // 0 sûreler · 1 cüzler · 2 Kur'an'da ara
     Column(Modifier.fillMaxSize()) {
         Ust("Kur'an-ı Kerim")
+        Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Sûreler", "Cüzler", "Kur'an'da ara").forEachIndexed { i, ad -> FilterChip(bolum == i, { bolum = i }, label = { Text(ad) }) }
+        }
+        when (bolum) {
+            1 -> { CuzlerListesi(d, sureler); return@Column }
+            2 -> { KuranAramaBolumu(d, sureler); return@Column }
+        }
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (ara.isEmpty()) item { HatimKarti(d) }
             val son = d.a.kuranSonSure
             if (son > 0 && ara.isEmpty()) item {
                 val s = sureler.getOrNull(son - 1)
@@ -128,6 +139,103 @@ fun KuranEkrani(d: UygulamaDurum) {
     }
 }
 
+/* ---------- hatim takibi ---------- */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun HatimKarti(d: UygulamaDurum) {
+    val a = d.a
+    val okunan = Hatim.toplamOkunan(a.okunan)
+    val oran = okunan.toFloat() / TOPLAM_AYET
+    var hedefAcik by remember { mutableStateOf(false) }
+    Kart {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.AutoStories, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(if (a.hatimSayisi > 0) "Hatim (${a.hatimSayisi + 1}.)" else "Hatim", fontWeight = FontWeight.Bold)
+                Soluk("$okunan / $TOPLAM_AYET ayet · %${(oran * 1000).toInt() / 10.0}".replace('.', ','))
+            }
+            TextButton({ hedefAcik = !hedefAcik }) { Text("Hedef") }
+        }
+        LinearProgressIndicator(progress = { oran }, Modifier.fillMaxWidth().height(8.dp).clip(CircleShape))
+        val bugun = d.bugunOkunan
+        if (a.gunlukHedef > 0) {
+            val tamam = bugun >= a.gunlukHedef
+            Text(if (tamam) "✓ Bugünkü hedefini tamamladın ($bugun ayet)" else "Bugün $bugun / ${a.gunlukHedef} ayet",
+                color = if (tamam) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        } else if (bugun > 0) Soluk("Bugün $bugun ayet okudun")
+        if (hedefAcik) {
+            Text("Günlük hedef", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0 to "Yok", 20 to "20 ayet", 50 to "50 ayet", 100 to "100 ayet", 208 to "1 cüz (~208)").forEach { (h, ad) ->
+                    FilterChip(a.gunlukHedef == h, { d.hedefDegis(h) }, label = { Text(ad) })
+                }
+            }
+            Soluk("İlerleme, okurken ekranda geçtiğin ayetlere göre kendiliğinden kaydedilir. 30 günde hatim için günde yaklaşık 208 ayet (1 cüz).", boyut = 12)
+            TextButton({ d.hatimSifirla() }) { Text("Hatmi baştan başlat") }
+        }
+    }
+}
+
+/* ---------- cüzler ---------- */
+@Composable
+fun CuzlerListesi(d: UygulamaDurum, sureler: List<Sure>) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+        items(30) { i ->
+            val (s, a) = CUZLER[i]
+            val (oku, top) = remember(d.a.okunan, sureler) { Hatim.cuzIlerleme(i + 1, d.a.okunan, sureler) }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surface)
+                .clickable { d.sureAc(s, a) }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(38.dp).clip(CircleShape).background(if (oku >= top) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                    Text("${i + 1}", color = if (oku >= top) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("${i + 1}. Cüz", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Soluk("${sureler.getOrNull(s - 1)?.ad ?: ""} ${a}. ayetten başlar", boyut = 13)
+                    if (oku > 0) LinearProgressIndicator(progress = { oku.toFloat() / top }, Modifier.fillMaxWidth().padding(top = 4.dp).height(4.dp).clip(CircleShape))
+                }
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/* ---------- Kur'an'da kelime arama ---------- */
+@OptIn(FlowPreview::class)
+@Composable
+fun KuranAramaBolumu(d: UygulamaDurum, sureler: List<Sure>) {
+    var sorgu by remember { mutableStateOf("") }
+    var sonuc by remember { mutableStateOf<List<KuranArama.Sonuc>?>(null) }
+    var araniyor by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { sorgu }.debounce(500).collect { q ->
+            if (q.trim().length < 2) { sonuc = null; return@collect }
+            araniyor = true; sonuc = KuranArama.ara(q); araniyor = false
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        OutlinedTextField(sorgu, { sorgu = it }, Modifier.fillMaxWidth(), singleLine = true,
+            placeholder = { Text("Kelime ara (ör. sabır, rahmet, صبر)") }, leadingIcon = { Icon(Icons.Rounded.Search, null) })
+        Spacer(Modifier.height(8.dp))
+        when {
+            araniyor -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            sonuc == null -> Soluk("Türkçe mealde ya da Arapça metinde arar. Arapçada harekeler yok sayılır.")
+            sonuc!!.isEmpty() -> Soluk("Sonuç bulunamadı.")
+            else -> {
+                Soluk("${sonuc!!.size}${if (sonuc!!.size >= 150) "+" else ""} ayet bulundu", boyut = 12)
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                    items(sonuc!!, key = { "${it.s}:${it.a}" }) { r ->
+                        Kart(Modifier.clickable { d.sureAc(r.s, r.a) }) {
+                            Text("${sureler.getOrNull(r.s - 1)?.ad ?: r.s} ${r.a}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                            Text(r.tr, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 4)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /* ---------- Kur'an: sure okuma ---------- */
 @OptIn(FlowPreview::class)
 @Composable
@@ -152,11 +260,39 @@ fun SureEkrani(d: UygulamaDurum, n: Int, baslangic: Int) {
         snapshotFlow { durum.firstVisibleItemIndex }.debounce(800).collect { i -> d.kuranSonKaydet(n, (i - ust + 1).coerceIn(1, icerik!!.a.size)) }
     }
     val a = d.a
+    var dinleMenu by remember { mutableStateOf(false) }
+    // Dinlenen ayet ekranda kalsın
+    val dinlenen = d.dinlenen
+    LaunchedEffect(dinlenen) { if (dinlenen != null && dinlenen.first == n) durum.animateScrollToItem((dinlenen.second - 1 + ust).coerceAtLeast(0)) }
     Column(Modifier.fillMaxSize()) {
-        Ust(if (sure != null) "${sure.ad} Sûresi" else "", { d.ekran = Ekran.Ana }) {
+        Ust(if (sure != null) "${sure.ad} Sûresi" else "", { d.dinlemeDur(); d.ekran = Ekran.Ana }) {
+            Box {
+                IconButton({ if (d.dinlemeModu != null) d.dinlemeDur() else dinleMenu = true }) {
+                    Icon(if (d.dinlemeModu != null) Icons.Rounded.StopCircle else Icons.Rounded.Headphones, if (d.dinlemeModu != null) "Dinlemeyi durdur" else "Dinle")
+                }
+                DropdownMenu(dinleMenu, { dinleMenu = false }) {
+                    val ic = icerik
+                    val bas = (durum.firstVisibleItemIndex - ust + 1).coerceAtLeast(1)
+                    DropdownMenuItem({ Text("Meali dinle") }, { dinleMenu = false; if (ic != null) d.dinle("meal", n, bas, ic) },
+                        leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) }, enabled = Seslendir.hazir())
+                    DropdownMenuItem({ Text(if (TilavetKaynagi.hazir()) "Hafızdan dinle (Arapça)" else "Hafızdan dinle — yakında") },
+                        { dinleMenu = false; if (ic != null) d.dinle("hafiz", n, bas, ic) },
+                        leadingIcon = { Icon(Icons.Rounded.GraphicEq, null) }, enabled = TilavetKaynagi.hazir())
+                    DropdownMenuItem({ Text("Okuma hızı: ${(a.sesHizi * 100).toInt()}%") }, { d.sesHiziDegis() }, leadingIcon = { Icon(Icons.Rounded.Speed, null) })
+                    if (!Seslendir.hazir()) DropdownMenuItem({ Text("Meal için telefonda Türkçe ses gerekli") }, {}, enabled = false)
+                }
+            }
             IconButton({ d.arapcaBoyut(-2) }) { Icon(Icons.Rounded.TextDecrease, "Yazıyı küçült") }
             IconButton({ d.arapcaBoyut(2) }) { Icon(Icons.Rounded.TextIncrease, "Yazıyı büyüt") }
             IconButton({ d.mealDegis() }) { Icon(if (a.mealGoster) Icons.Rounded.Translate else Icons.Rounded.GTranslate, if (a.mealGoster) "Meali gizle" else "Meali göster") }
+        }
+        if (d.dinlemeModu != null && dinlenen != null) {
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.GraphicEq, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Spacer(Modifier.width(10.dp))
+                Text("${if (d.dinlemeModu == "meal") "Meal" else "Tilavet"} · ${dinlenen.second}. ayet", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.SemiBold)
+                TextButton({ d.dinlemeDur() }) { Text("Durdur") }
+            }
         }
         val ic = icerik
         if (ic == null) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }; return@Column }
@@ -169,12 +305,20 @@ fun SureEkrani(d: UygulamaDurum, n: Int, baslangic: Int) {
                 }
             }
             itemsIndexed(ic.a) { i, (ar, tr) ->
-                Kart {
+                val okunuyor = dinlenen == (n to i + 1)
+                Kart(if (okunuyor) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(18.dp)) else Modifier) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                            Text("${i + 1}", color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(if (okunuyor) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                            Text("${i + 1}", color = if (okunuyor) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                        // Cüz başı işareti
+                        CUZLER.indexOfFirst { it == (n to i + 1) }.takeIf { it >= 0 }?.let { c ->
+                            Spacer(Modifier.width(8.dp)); Text("${c + 1}. Cüz", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ALTIN)
                         }
                         Spacer(Modifier.weight(1f))
+                        IconButton({ if (okunuyor) d.dinlemeDur() else d.dinle("meal", n, i + 1, ic) }, Modifier.size(32.dp), enabled = Seslendir.hazir()) {
+                            Icon(if (okunuyor) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, if (okunuyor) "Durdur" else "Bu ayetten dinle", Modifier.size(20.dp))
+                        }
                         if (a.kuranSonSure == n && a.kuranSonAyet == i + 1) Icon(Icons.Rounded.Bookmark, "Kaldığın yer", tint = ALTIN, modifier = Modifier.size(18.dp))
                     }
                     Arapca(ar, a.arapcaBoyut)
@@ -219,11 +363,19 @@ fun DualarEkrani(d: UygulamaDurum) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                             Arapca(du.ar, d.a.arapcaBoyut)
-                            Text("Okunuşu", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
-                            Text(du.okunus, fontSize = 15.sp, lineHeight = 22.sp)
+                            if (du.okunus.isNotBlank()) {
+                                Text("Okunuşu", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                                Text(du.okunus, fontSize = 15.sp, lineHeight = 22.sp)
+                            }
                             Text("Anlamı", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
                             Text(du.anlam, fontSize = 15.sp, lineHeight = 22.sp)
                             if (du.kaynak.isNotEmpty()) Soluk("Kaynak: ${du.kaynak}", boyut = 12)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (Seslendir.hazir()) OutlinedButton({ Seslendir.konus(listOf("dua" to du.anlam), d.a.sesHizi) }) {
+                                    Icon(Icons.Rounded.RecordVoiceOver, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Anlamını dinle")
+                                }
+                                if (du.sure != null) OutlinedButton({ d.sureAc(du.sure, du.ayet ?: 1) }) { Text("Kur'an'da aç") }
+                            }
                         }
                     }
                 }
@@ -257,7 +409,10 @@ fun DigerEkrani(d: UygulamaDurum) {
                 Text("Kaynaklar", fontWeight = FontWeight.SemiBold)
                 Soluk("Kur'an-ı Kerim Arapça metni: Tanzil Projesi, Creative Commons Attribution 3.0. Metin değiştirilmeden kullanılmıştır.", boyut = 13)
                 Text("tanzil.net", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { uri.openUri("https://tanzil.net") })
-                Soluk("Meal: Diyanet İşleri meali (Tanzil.net üzerinden). Dualardaki anlamlar sade Türkçe ile hazırlanmıştır.", boyut = 13)
+                Soluk("Meal: Diyanet İşleri meali (Tanzil.net üzerinden). Dualardaki anlamlar sade Türkçe ile hazırlanmıştır; Kur'an'dan alınan dualarda Arapça metin ve meal birebir aynıdır.", boyut = 13)
+                Soluk("Ezan: \"Beautiful adhan\" — Adam-synagda, Wikimedia Commons, CC0 (kamu malı). Kısa ezan bu kaydın ilk bölümüdür.", boyut = 13)
+                Soluk("Sabah ezanı: Besim Azemi, Islamic Center Malmö (2012), Wikimedia Commons, CC BY 3.0. Değişiklik: yalnız ses alındı, ses seviyesi eşitlendi, kısa sürümü kesildi.", boyut = 13)
+                Text("creativecommons.org/licenses/by/3.0", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, modifier = Modifier.clickable { uri.openUri("https://creativecommons.org/licenses/by/3.0/") })
             }
         }
     }

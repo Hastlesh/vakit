@@ -8,7 +8,7 @@ import platform.Foundation.NSProcessInfo
 /** iOS giriş noktası (iosApp/Sources/VakitApp.swift) */
 fun MainViewController(kopru: IosKopru?) = ComposeUIViewController {
     IosAyar.kopru = kopru
-    val durum = remember { gosterimHazirla(); UygulamaDurum() }
+    val durum = remember { gosterimHazirla(); bildirimTemsilcisiKur(); UygulamaDurum() }
     LaunchedEffect(Unit) {
         Bildirimler.durumuOku { durum.yenile() }
         ortam("VAKIT_EKRAN")?.let { e -> Sekme.entries.firstOrNull { it.name.equals(e, true) }?.let { durum.sekme = it } }

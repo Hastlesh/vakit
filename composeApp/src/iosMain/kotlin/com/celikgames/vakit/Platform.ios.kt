@@ -146,7 +146,16 @@ actual object Bildirimler {
         olaylar.take(60).forEachIndexed { i, o ->
             val sn = (o.ms - simdi) / 1000.0
             if (sn <= 1) return@forEachIndexed
-            val icerik = UNMutableNotificationContent().apply { setTitle(o.baslik); setBody(o.metin); setSound(UNNotificationSound.defaultSound) }
+            // iPhone bildirim sesi en fazla 30 sn: ezan seçeneklerinde kısa ezan çalar (tamamı dokununca / uygulama açıkken)
+            val dosya = when (o.ses) {
+                "ezan", "kisa" -> if (o.vakit == 0) "kisa_sabah.caf" else "kisa_ezan.caf"
+                "sabah" -> "kisa_sabah.caf"; "zil" -> "zil.caf"; else -> null
+            }
+            val icerik = UNMutableNotificationContent().apply {
+                setTitle(o.baslik); setBody(o.metin)
+                setUserInfo(mapOf<Any?, Any?>("ses" to o.ses, "vakit" to o.vakit))
+                if (o.ses != "sessiz") setSound(if (dosya != null) UNNotificationSound.soundNamed(dosya) else UNNotificationSound.defaultSound)
+            }
             val tetik = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(sn, false)
             nc.addNotificationRequest(UNNotificationRequest.requestWithIdentifier("vakit-$i", icerik, tetik), null)
         }

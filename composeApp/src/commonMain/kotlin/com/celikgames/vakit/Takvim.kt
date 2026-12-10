@@ -75,12 +75,15 @@ object Takvim {
             for (i in 0 until 6) {
                 if (!a.bildirim.getOrElse(i) { false }) continue
                 val vakit = ms(k, g, gv.dk[i])
-                val t = vakit - a.once * 60_000L
-                if (t <= simdi) continue
                 val ad = VAKIT_ADLARI[i]
-                val baslik = if (a.once > 0) "$ad vaktine ${a.once} dakika" else if (i == 1) "Güneş doğdu" else "$ad vakti"
-                val metin = if (a.once > 0) "$ad ${saatYaz(gv.dk[i])}'de · ${k.ad}" else "${saatYaz(gv.dk[i])} · ${k.ad}"
-                liste += BildirimOlay(t, baslik, metin)
+                // Vakit girince: seçilen ezan/ses
+                if (vakit > simdi) liste += BildirimOlay(vakit, if (i == 1) "Güneş doğdu" else "$ad vakti", "${saatYaz(gv.dk[i])} · ${k.ad}",
+                    a.ezanSes.getOrElse(i) { "bildirim" }, i)
+                // Vakitten önce ayrıca hatırlatma
+                if (a.once > 0) {
+                    val t = vakit - a.once * 60_000L
+                    if (t > simdi) liste += BildirimOlay(t, "$ad vaktine ${a.once} dakika", "$ad ${saatYaz(gv.dk[i])}'de · ${k.ad}", a.onceSes, i)
+                }
             }
         }
         return liste.sortedBy { it.ms }.take(60)

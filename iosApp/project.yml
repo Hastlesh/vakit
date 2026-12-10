@@ -14,13 +14,15 @@ targets:
       path: Sources/Info.plist
       properties:
         CFBundleDisplayName: Vakit
-        CFBundleShortVersionString: "1.1"
+        CFBundleShortVersionString: "1.2"
         CFBundleVersion: "1"
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CADisableMinimumFrameDurationOnPhone: true
         NSLocationWhenInUseUsageDescription: "Namaz vakitlerini ve kıble yönünü bulunduğun yere göre hesaplamak için. Konumun telefonundan dışarı gönderilmez."
+        # Kur'an dinlerken ve ezan okunurken ekran kilitlense de ses devam etsin
+        UIBackgroundModes: [audio]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.celikgames.vakit

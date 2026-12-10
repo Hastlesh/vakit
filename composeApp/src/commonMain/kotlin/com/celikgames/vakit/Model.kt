@@ -10,15 +10,37 @@ val VAKIT_ADLARI = listOf("İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Y
 @Serializable
 data class Konum(val ad: String, val enlem: Double, val boylam: Double, val gps: Boolean = false)
 
+/** Vakit girince çalacak ses seçenekleri (kimlik → görünen ad) */
+val EZAN_SESLERI = listOf(
+    "ezan" to "Ezan (tam)",
+    "sabah" to "Sabah ezanı (tam)",
+    "kisa" to "Kısa ezan",
+    "bildirim" to "Bildirim sesi",
+    "sessiz" to "Sessiz (yalnız yazı)",
+)
+/** Vakitten önce hatırlatma sesi */
+val ONCE_SESLERI = listOf("zil" to "Yumuşak zil", "bildirim" to "Bildirim sesi", "sessiz" to "Sessiz")
+
 /**
  * Ayarlar (yalnız bu telefonda).
- * bildirim: her vakit için açık/kapalı · once: vakitten kaç dakika önce (0 = vakit girince)
+ * bildirim: her vakit için açık/kapalı · ezanSes: her vakit için ses (EZAN_SESLERI)
+ * once: vakitten kaç dakika önce ayrıca hatırlatılsın (0 = hatırlatma yok) · onceSes: o hatırlatmanın sesi
  */
 @Serializable
 data class Ayarlar(
     val konum: Konum? = null,
     val bildirim: List<Boolean> = List(6) { false },
+    val ezanSes: List<String> = listOf("sabah", "bildirim", "ezan", "ezan", "ezan", "ezan"),
     val once: Int = 0,
+    val onceSes: String = "zil",
+    /** Hatim: her sûrede okunan en son ayet (sûre no → ayet), tamamlanan hatim sayısı, günlük hedef (ayet) */
+    val okunan: Map<Int, Int> = emptyMap(),
+    val hatimSayisi: Int = 0,
+    val gunlukHedef: Int = 0,
+    val bugunGun: String = "",
+    val bugunOkunan: Int = 0,
+    /** Meal seslendirme hızı */
+    val sesHizi: Double = 1.0,
     val tema: String = "",
     val tesbih: Int = 0,
     val tesbihHedef: Int = 33,

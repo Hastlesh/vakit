@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 1.1: reklamsız ve tamamen internetsiz (INTERNET / AD_ID izni yok) -->
+    <!-- Reklamsız, veri toplanmaz (AD_ID izni yok). İnternet yalnız hafız sesiyle Kur'an dinlerken (ses dosyası indirmek için) -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Vakit girince tam ezan: önplan hizmeti (bildirimde "Durdur") -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Vakit bildirimleri -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -31,6 +35,7 @@
             </intent-filter>
         </activity>
         <receiver android:name=".VakitAlarmi" android:exported="false" />
+        <service android:name=".EzanServisi" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".AcilisAlicisi" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
