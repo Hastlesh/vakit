@@ -9,6 +9,8 @@ import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.AVSpeechBoundary
 import platform.AVFAudio.setActive
 import platform.AVFAudio.AVSpeechSynthesisVoice
+import platform.AVFAudio.AVSpeechSynthesisVoiceGender
+import platform.AVFAudio.AVSpeechSynthesisVoiceQuality
 import platform.AVFAudio.AVSpeechSynthesizer
 import platform.AVFAudio.AVSpeechSynthesizerDelegateProtocol
 import platform.AVFAudio.AVSpeechUtterance
@@ -94,7 +96,26 @@ actual object Seslendir {
     private val sentez = AVSpeechSynthesizer()
     private val kimlikler = mutableMapOf<AVSpeechUtterance, String>()
     actual var olay: ((String, String) -> Unit)? = null
-    private val ses: AVSpeechSynthesisVoice? by lazy { AVSpeechSynthesisVoice.voiceWithLanguage("tr-TR") }
+    actual var secili: String = ""
+
+    /** Türkçe sesler: erkek ses ve "Gelişmiş/Üstün" kalite başta (indirilmişse) */
+    private fun turkceSesler(): List<AVSpeechSynthesisVoice> =
+        AVSpeechSynthesisVoice.speechVoices().filterIsInstance<AVSpeechSynthesisVoice>()
+            .filter { it.language.startsWith("tr") }
+            .sortedWith(compareByDescending<AVSpeechSynthesisVoice> { it.gender == AVSpeechSynthesisVoiceGender.AVSpeechSynthesisVoiceGenderMale }
+                .thenByDescending { it.quality.value })
+
+    actual fun sesler(): List<Pair<String, String>> = turkceSesler().map { v ->
+        val kalite = when (v.quality) {
+            AVSpeechSynthesisVoiceQuality.AVSpeechSynthesisVoiceQualityPremium -> " (Üstün)"
+            AVSpeechSynthesisVoiceQuality.AVSpeechSynthesisVoiceQualityEnhanced -> " (Gelişmiş)"
+            else -> ""
+        }
+        v.identifier to (v.name + kalite)
+    }
+
+    private val ses: AVSpeechSynthesisVoice?
+        get() { val l = turkceSesler(); return l.firstOrNull { it.identifier == secili } ?: l.firstOrNull() ?: AVSpeechSynthesisVoice.voiceWithLanguage("tr-TR") }
 
     private class Temsilci : NSObject(), AVSpeechSynthesizerDelegateProtocol {
         @ObjCSignatureOverride
@@ -116,6 +137,7 @@ actual object Seslendir {
     actual fun hazir(): Boolean = ses != null
     actual fun konus(parcalar: List<Pair<String, String>>, hiz: Double) {
         sus()
+        val ses = ses
         parcalar.forEach { (id, metin) ->
             val u = AVSpeechUtterance.speechUtteranceWithString(metin.take(3000))
             u.voice = ses

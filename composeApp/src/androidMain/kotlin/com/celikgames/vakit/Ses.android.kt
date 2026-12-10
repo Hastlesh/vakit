@@ -81,10 +81,25 @@ actual object Seslendir {
         })
     }
 
+    actual var secili: String = ""
+
+    /** Türkçe sesler: kalite yüksek olan (çoğu zaman internetli "doğal" ses) başta */
+    private fun turkceSesler(): List<android.speech.tts.Voice> = runCatching {
+        tts?.voices.orEmpty().filter { it.locale.language == "tr" && !it.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
+            .sortedWith(compareByDescending<android.speech.tts.Voice> { it.quality }.thenBy { it.isNetworkConnectionRequired }.thenBy { it.name })
+    }.getOrDefault(emptyList())
+
+    actual fun sesler(): List<Pair<String, String>> {
+        val l = turkceSesler()
+        return l.mapIndexed { i, v -> v.name to ("Ses ${i + 1}" + if (v.isNetworkConnectionRequired) " (internet)" else "") }
+    }
+
     actual fun hazir(): Boolean = hazirMi
     actual fun konus(parcalar: List<Pair<String, String>>, hiz: Double) {
         val t = tts ?: return
         t.stop(); t.setSpeechRate(hiz.toFloat())
+        val l = turkceSesler()
+        (l.firstOrNull { it.name == secili } ?: l.firstOrNull())?.let { v -> if (t.voice?.name != v.name) runCatching { t.voice = v } }
         parcalar.forEachIndexed { i, (id, metin) -> t.speak(metin.take(3900), if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, id) }
     }
     actual fun sus() { tts?.stop() }

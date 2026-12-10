@@ -70,11 +70,24 @@ object KuranArama {
 }
 
 /**
- * Hafız sesiyle tilavet (Quran.com / Quran Foundation). Geliştirici anahtarı tanımlanınca etkinleşir;
- * o zamana kadar hazir()=false ve uygulama yalnız meal seslendirmeyi gösterir.
+ * Hafız sesiyle tilavet: EveryAyah.com ayet ayet kayıtları (anahtar gerekmez, internetten çalınır).
+ * Dosya adı SSSAAA.mp3; sûre başındaki besmele için 001001 çalınır (Fâtiha ve Tevbe hariç).
  */
 object TilavetKaynagi {
-    fun hazir(): Boolean = false
-    suspend fun url(s: Int, a: Int): String? = null
-    const val KAYNAK = "Quran.com (Quran Foundation)"
+    data class Hafiz(val kod: String, val ad: String)
+    val HAFIZLAR = listOf(
+        Hafiz("Alafasy_128kbps", "Mişari Raşid el-Afasi"),
+        Hafiz("Abdul_Basit_Murattal_192kbps", "Abdulbasit Abdussamed"),
+        Hafiz("Husary_128kbps", "Mahmud Halil el-Husari"),
+        Hafiz("Minshawy_Murattal_128kbps", "Muhammed Sıddık el-Minşavi"),
+        Hafiz("Abdurrahmaan_As-Sudais_192kbps", "Abdurrahman es-Sudeys"),
+    )
+    fun hafiz(kod: String): Hafiz = HAFIZLAR.firstOrNull { it.kod == kod } ?: HAFIZLAR[0]
+    fun sonraki(kod: String): String = HAFIZLAR[(HAFIZLAR.indexOf(hafiz(kod)) + 1) % HAFIZLAR.size].kod
+    fun hazir(): Boolean = true
+    fun url(kod: String, s: Int, a: Int): String =
+        "https://everyayah.com/data/${hafiz(kod).kod}/${s.toString().padStart(3, '0')}${a.toString().padStart(3, '0')}.mp3"
+    /** Bu ayetten önce besmele okunmalı mı */
+    fun besmeleOnce(s: Int, a: Int): Boolean = a == 1 && s != 1 && s != 9
+    const val KAYNAK = "EveryAyah.com"
 }

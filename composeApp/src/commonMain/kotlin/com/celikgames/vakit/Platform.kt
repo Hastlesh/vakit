@@ -58,6 +58,10 @@ expect object Seslendir {
     fun konus(parcalar: List<Pair<String, String>>, hiz: Double)
     fun sus()
     var olay: ((String, String) -> Unit)?
+    /** Telefondaki Türkçe sesler: (kimlik, görünen ad), en iyisi başta */
+    fun sesler(): List<Pair<String, String>>
+    /** Seçili ses kimliği ("" = otomatik: en kaliteli, varsa erkek ses) */
+    var secili: String
 }
 
 /** iPhone mu (bildirim sesi 30 sn sınırı açıklaması için) */

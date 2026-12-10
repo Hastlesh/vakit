@@ -41,6 +41,10 @@ data class Ayarlar(
     val bugunOkunan: Int = 0,
     /** Meal seslendirme hızı */
     val sesHizi: Double = 1.0,
+    /** Kur'an dinleme: hafiz (Arapça) | ikisi (Arapça + meal) | meal · hafız (EveryAyah klasörü) · meal sesi ("" = otomatik) */
+    val dinlemeTuru: String = "hafiz",
+    val hafiz: String = "Alafasy_128kbps",
+    val sesAdi: String = "",
     val tema: String = "",
     val tesbih: Int = 0,
     val tesbihHedef: Int = 33,

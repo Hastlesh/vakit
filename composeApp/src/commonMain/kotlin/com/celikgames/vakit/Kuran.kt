@@ -273,12 +273,16 @@ fun SureEkrani(d: UygulamaDurum, n: Int, baslangic: Int) {
                 DropdownMenu(dinleMenu, { dinleMenu = false }) {
                     val ic = icerik
                     val bas = (durum.firstVisibleItemIndex - ust + 1).coerceAtLeast(1)
-                    DropdownMenuItem({ Text("Meali dinle") }, { dinleMenu = false; if (ic != null) d.dinle("meal", n, bas, ic) },
+                    DropdownMenuItem({ Text("Arapça dinle (hafız)") }, { dinleMenu = false; if (ic != null) d.dinle("hafiz", n, bas, ic) },
+                        leadingIcon = { Icon(Icons.Rounded.GraphicEq, null) })
+                    DropdownMenuItem({ Text("Arapça + meal") }, { dinleMenu = false; if (ic != null) d.dinle("ikisi", n, bas, ic) },
+                        leadingIcon = { Icon(Icons.Rounded.Headphones, null) })
+                    DropdownMenuItem({ Text("Sadece meal") }, { dinleMenu = false; if (ic != null) d.dinle("meal", n, bas, ic) },
                         leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) }, enabled = Seslendir.hazir())
-                    DropdownMenuItem({ Text(if (TilavetKaynagi.hazir()) "Hafızdan dinle (Arapça)" else "Hafızdan dinle — yakında") },
-                        { dinleMenu = false; if (ic != null) d.dinle("hafiz", n, bas, ic) },
-                        leadingIcon = { Icon(Icons.Rounded.GraphicEq, null) }, enabled = TilavetKaynagi.hazir())
-                    DropdownMenuItem({ Text("Okuma hızı: ${(a.sesHizi * 100).toInt()}%") }, { d.sesHiziDegis() }, leadingIcon = { Icon(Icons.Rounded.Speed, null) })
+                    HorizontalDivider()
+                    DropdownMenuItem({ Text("Hafız: ${TilavetKaynagi.hafiz(a.hafiz).ad}") }, { d.hafizDegis() }, leadingIcon = { Icon(Icons.Rounded.Person, null) })
+                    if (Seslendir.hazir()) DropdownMenuItem({ Text("Meal sesi: ${d.mealSesiAdi()}") }, { d.mealSesiDegis() }, leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) })
+                    DropdownMenuItem({ Text("Meal okuma hızı: ${(a.sesHizi * 100).toInt()}%") }, { d.sesHiziDegis() }, leadingIcon = { Icon(Icons.Rounded.Speed, null) })
                     if (!Seslendir.hazir()) DropdownMenuItem({ Text("Meal için telefonda Türkçe ses gerekli") }, {}, enabled = false)
                 }
             }
@@ -290,7 +294,7 @@ fun SureEkrani(d: UygulamaDurum, n: Int, baslangic: Int) {
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.GraphicEq, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                 Spacer(Modifier.width(10.dp))
-                Text("${if (d.dinlemeModu == "meal") "Meal" else "Tilavet"} · ${dinlenen.second}. ayet", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.SemiBold)
+                Text("${when (d.dinlemeModu) { "meal" -> "Meal"; "ikisi" -> "Arapça + meal"; else -> TilavetKaynagi.hafiz(a.hafiz).ad }} · ${dinlenen.second}. ayet", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.SemiBold)
                 TextButton({ d.dinlemeDur() }) { Text("Durdur") }
             }
         }
@@ -316,7 +320,7 @@ fun SureEkrani(d: UygulamaDurum, n: Int, baslangic: Int) {
                             Spacer(Modifier.width(8.dp)); Text("${c + 1}. Cüz", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ALTIN)
                         }
                         Spacer(Modifier.weight(1f))
-                        IconButton({ if (okunuyor) d.dinlemeDur() else d.dinle("meal", n, i + 1, ic) }, Modifier.size(32.dp), enabled = Seslendir.hazir()) {
+                        IconButton({ if (okunuyor) d.dinlemeDur() else d.dinle(a.dinlemeTuru, n, i + 1, ic) }, Modifier.size(32.dp)) {
                             Icon(if (okunuyor) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, if (okunuyor) "Durdur" else "Bu ayetten dinle", Modifier.size(20.dp))
                         }
                         if (a.kuranSonSure == n && a.kuranSonAyet == i + 1) Icon(Icons.Rounded.Bookmark, "Kaldığın yer", tint = ALTIN, modifier = Modifier.size(18.dp))
@@ -336,6 +340,7 @@ fun SureEkrani(d: UygulamaDurum, n: Int, baslangic: Int) {
 }
 
 /* ---------- Dualar ---------- */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DualarEkrani(d: UygulamaDurum) {
     var dualar by remember { mutableStateOf<List<Dua>>(emptyList()) }
@@ -370,8 +375,11 @@ fun DualarEkrani(d: UygulamaDurum) {
                             Text("Anlamı", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
                             Text(du.anlam, fontSize = 15.sp, lineHeight = 22.sp)
                             if (du.kaynak.isNotEmpty()) Soluk("Kaynak: ${du.kaynak}", boyut = 12)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (Seslendir.hazir()) OutlinedButton({ Seslendir.konus(listOf("dua" to du.anlam), d.a.sesHizi) }) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (du.sure != null) Button({ d.duaDinle(du.sure, du.ayet ?: 1) }) {
+                                    Icon(Icons.Rounded.GraphicEq, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Arapçasını dinle")
+                                }
+                                if (Seslendir.hazir()) OutlinedButton({ Oynatici.dur(); Seslendir.konus(listOf("dua" to du.anlam), d.a.sesHizi) }) {
                                     Icon(Icons.Rounded.RecordVoiceOver, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Anlamını dinle")
                                 }
                                 if (du.sure != null) OutlinedButton({ d.sureAc(du.sure, du.ayet ?: 1) }) { Text("Kur'an'da aç") }
@@ -409,6 +417,8 @@ fun DigerEkrani(d: UygulamaDurum) {
                 Text("Kaynaklar", fontWeight = FontWeight.SemiBold)
                 Soluk("Kur'an-ı Kerim Arapça metni: Tanzil Projesi, Creative Commons Attribution 3.0. Metin değiştirilmeden kullanılmıştır.", boyut = 13)
                 Text("tanzil.net", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { uri.openUri("https://tanzil.net") })
+                Soluk("Hafız sesleri (Arapça tilavet): EveryAyah.com — internetten çalınır.", boyut = 13)
+                Text("everyayah.com", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { uri.openUri("https://everyayah.com") })
                 Soluk("Meal: Diyanet İşleri meali (Tanzil.net üzerinden). Dualardaki anlamlar sade Türkçe ile hazırlanmıştır; Kur'an'dan alınan dualarda Arapça metin ve meal birebir aynıdır.", boyut = 13)
                 Soluk("Ezan: \"Beautiful adhan\" — Adam-synagda, Wikimedia Commons, CC0 (kamu malı). Kısa ezan bu kaydın ilk bölümüdür.", boyut = 13)
                 Soluk("Sabah ezanı: Besim Azemi, Islamic Center Malmö (2012), Wikimedia Commons, CC BY 3.0. Değişiklik: yalnız ses alındı, ses seviyesi eşitlendi, kısa sürümü kesildi.", boyut = 13)
