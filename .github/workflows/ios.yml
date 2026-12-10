@@ -53,6 +53,10 @@ jobs:
           ac SIMCTL_CHILD_VAKIT_EKRAN=tesbih;     xcrun simctl io "$CIHAZ" screenshot ekran/4_tesbih.png
           ac SIMCTL_CHILD_VAKIT_EKRAN=esma;       xcrun simctl io "$CIHAZ" screenshot ekran/5_esma.png
           ac SIMCTL_CHILD_VAKIT_EKRAN=vakitler SIMCTL_CHILD_VAKIT_TEMA=koyu; xcrun simctl io "$CIHAZ" screenshot ekran/6_koyu_tema.png
+          ac SIMCTL_CHILD_VAKIT_EKRAN=kuran;      xcrun simctl io "$CIHAZ" screenshot ekran/7_kuran.png
+          ac SIMCTL_CHILD_VAKIT_EKRAN=sure;       xcrun simctl io "$CIHAZ" screenshot ekran/8_sure.png
+          ac SIMCTL_CHILD_VAKIT_EKRAN=dualar;     xcrun simctl io "$CIHAZ" screenshot ekran/9_dualar.png
+          ac SIMCTL_CHILD_VAKIT_EKRAN=ayarlar;    xcrun simctl io "$CIHAZ" screenshot ekran/10_ayarlar.png
           echo "=== ÇALIŞIYOR MU ==="; xcrun simctl spawn "$CIHAZ" launchctl list | grep -i vakit || echo "UYGULAMA ÇALIŞMIYOR — çökmüş olabilir"
           echo "=== HATA KAYITLARI ==="; xcrun simctl spawn "$CIHAZ" log show --last 3m --style compact --predicate 'process == "Vakit"' 2>/dev/null | grep -iE "error|fault|crash|exception|uncaught|kotlin" | head -n 60 || true
           ls -la ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i vakit || echo "çökme raporu yok"

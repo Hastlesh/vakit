@@ -11,7 +11,12 @@ fun MainViewController(kopru: IosKopru?) = ComposeUIViewController {
     val durum = remember { gosterimHazirla(); bildirimTemsilcisiKur(); UygulamaDurum() }
     LaunchedEffect(Unit) {
         Bildirimler.durumuOku { durum.yenile() }
-        ortam("VAKIT_EKRAN")?.let { e -> Sekme.entries.firstOrNull { it.name.equals(e, true) }?.let { durum.sekme = it } }
+        when (val e = ortam("VAKIT_EKRAN")) {
+            null -> {}
+            "ayarlar" -> durum.ekran = Ekran.Ayarlar
+            "sure" -> durum.sureAc(36, 1)
+            else -> Sekme.entries.firstOrNull { it.name.equals(e, true) }?.let { durum.sekme = it }
+        }
     }
     App(durum)
 }
