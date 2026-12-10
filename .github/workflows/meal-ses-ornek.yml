@@ -1,0 +1,85 @@
+name: Meal sesi örnekleri
+on: workflow_dispatch
+jobs:
+  freya:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Kur
+        run: |
+          git clone --depth 1 https://github.com/freyavoiceai/FreyaTTS.git
+          cd FreyaTTS && pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt && pip install librosa soundfile
+      - name: Üret
+        working-directory: FreyaTTS
+        run: |
+          mkdir -p ../out
+          cat > uret.py <<'EOF'
+          import torch, librosa, numpy as np, inspect
+          from freyatts import FreyaTTS
+          tts = FreyaTTS.from_pretrained("freyavoice/freya-tts", device="cpu")
+          print(inspect.signature(tts.synthesize))
+          METIN = "Hamd, âlemlerin Rabbi, Rahmân ve Rahîm olan, din gününün sahibi Allah'a mahsustur. Rabbimiz! Bize dünyada iyilik ver, ahirette de iyilik ver ve bizi cehennem azabından koru."
+          for seed in range(8):
+              torch.manual_seed(seed); np.random.seed(seed)
+              try: wav = tts.synthesize(METIN, seed=seed)
+              except TypeError: wav = tts.synthesize(METIN)
+              yol = f"../out/freya_seed{seed}.wav"; tts.save_wav(wav, yol)
+              y, sr = librosa.load(yol, sr=16000)
+              f0, v, _ = librosa.pyin(y, fmin=60, fmax=400, sr=sr)
+              print(f"seed {seed}: ortalama ses perdesi {np.nanmedian(f0):.0f} Hz")
+          EOF
+          python uret.py
+      - uses: actions/upload-artifact@v4
+        with: { name: freya, path: out }
+  chatterbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Kur
+        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu chatterbox-tts librosa soundfile
+      - name: Üret
+        run: |
+          mkdir -p out
+          cat > uret.py <<'EOF'
+          import torchaudio, librosa, numpy as np
+          from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+          m = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
+          METIN = "Hamd, âlemlerin Rabbi, Rahmân ve Rahîm olan, din gününün sahibi Allah'a mahsustur. Rabbimiz! Bize dünyada iyilik ver, ahirette de iyilik ver ve bizi cehennem azabından koru."
+          wav = m.generate(METIN, language_id="tr")
+          torchaudio.save("out/chatterbox.wav", wav, m.sr)
+          y, sr = librosa.load("out/chatterbox.wav", sr=16000)
+          f0, v, _ = librosa.pyin(y, fmin=60, fmax=400, sr=sr)
+          print(f"chatterbox: ortalama ses perdesi {np.nanmedian(f0):.0f} Hz")
+          EOF
+          python uret.py
+      - uses: actions/upload-artifact@v4
+        with: { name: chatterbox, path: out }
+  ahenk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Kur
+        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu torch ema-lightning==1.1.2 "git+https://github.com/ozguradmin/ahenk-turkish-tts" librosa soundfile huggingface_hub
+      - name: Üret
+        run: |
+          mkdir -p out
+          cat > uret.py <<'EOF'
+          import sys, soundfile as sf, librosa, numpy as np
+          from huggingface_hub import snapshot_download
+          d = snapshot_download("ozgurguler/ahenk-cep-tr", allow_patterns=["*.pt", "ahenk_cep.py"])
+          sys.path.insert(0, d)
+          from ahenk_cep import AhenkCep
+          tts = AhenkCep(f"{d}/student.pt", f"{d}/decoder.pt")
+          METIN = "Hamd, âlemlerin Rabbi, Rahmân ve Rahîm olan, din gününün sahibi Allah'a mahsustur. Rabbimiz! Bize dünyada iyilik ver, ahirette de iyilik ver ve bizi cehennem azabından koru."
+          audio, sr = tts.say(METIN)
+          sf.write("out/ahenk_cep.wav", audio, sr)
+          y, s = librosa.load("out/ahenk_cep.wav", sr=16000)
+          f0, v, _ = librosa.pyin(y, fmin=60, fmax=400, sr=s)
+          print(f"ahenk: ortalama ses perdesi {np.nanmedian(f0):.0f} Hz")
+          EOF
+          python uret.py
+      - uses: actions/upload-artifact@v4
+        with: { name: ahenk, path: out }
