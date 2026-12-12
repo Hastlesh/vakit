@@ -282,7 +282,7 @@ fun SureEkrani(d: UygulamaDurum, n: Int, baslangic: Int) {
                     HorizontalDivider()
                     DropdownMenuItem({ Text("Hafız: ${TilavetKaynagi.hafiz(a.hafiz).ad}") }, { d.hafizDegis() }, leadingIcon = { Icon(Icons.Rounded.Person, null) })
                     DropdownMenuItem({ Text("Meal sesi: ${d.mealSesiAdi()}") }, { d.mealSesiDegis() }, leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) })
-                    if (!MealKaynagi.kayitMi(a.sesAdi)) DropdownMenuItem({ Text("Meal okuma hızı: ${(a.sesHizi * 100).toInt()}%") }, { d.sesHiziDegis() }, leadingIcon = { Icon(Icons.Rounded.Speed, null) })
+                    if (!MealKaynagi.kayitMi(a.mealSesi)) DropdownMenuItem({ Text("Meal okuma hızı: ${(a.sesHizi * 100).toInt()}%") }, { d.sesHiziDegis() }, leadingIcon = { Icon(Icons.Rounded.Speed, null) })
                 }
             }
             IconButton({ d.arapcaBoyut(-2) }) { Icon(Icons.Rounded.TextDecrease, "Yazıyı küçült") }

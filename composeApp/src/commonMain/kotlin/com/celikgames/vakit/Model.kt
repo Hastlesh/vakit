@@ -44,7 +44,9 @@ data class Ayarlar(
     /** Kur'an dinleme: hafiz (Arapça) | ikisi (Arapça + meal) | meal · hafız (EveryAyah klasörü) · meal sesi ("" = otomatik) */
     val dinlemeTuru: String = "hafiz",
     val hafiz: String = "Alafasy_128kbps",
-    val sesAdi: String = "",
+    val sesAdi: String = "", // eski telefon sesi seçimi, artık kullanılmıyor
+    /** Meal sesi: "" / "kayit" = hazır kayıt (Diyanet Vakfı); diğerleri telefonun ses kimliği */
+    val mealSesi: String = "",
     val tema: String = "",
     val tesbih: Int = 0,
     val tesbihHedef: Int = 33,

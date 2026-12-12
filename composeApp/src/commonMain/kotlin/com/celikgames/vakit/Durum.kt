@@ -142,7 +142,7 @@ class UygulamaDurum {
     var dinlemeModu by mutableStateOf<String?>(null); private set
     private var dinlemeIcerik: SureIcerik? = null
 
-    init { Seslendir.olay = { tip, id -> mealOlay(tip, id) }; Seslendir.secili = a.sesAdi }
+    init { Seslendir.olay = { tip, id -> mealOlay(tip, id) }; Seslendir.secili = a.mealSesi }
 
     /** mod: hafiz (Arapça) | ikisi (Arapça, ardından meal) | meal */
     fun dinle(mod: String, n: Int, ayet: Int, ic: SureIcerik) {
@@ -163,7 +163,7 @@ class UygulamaDurum {
     }
 
     private fun mealOku(n: Int, ayet: Int) {
-        if (MealKaynagi.kayitMi(a.sesAdi)) { mealKayitCal(n, ayet); return }
+        if (MealKaynagi.kayitMi(a.mealSesi)) { mealKayitCal(n, ayet); return }
         mealTelefon(n, ayet)
     }
 
@@ -217,9 +217,9 @@ class UygulamaDurum {
     fun mealSesiDegis() {
         // sıra: hazır kayıt → telefonun Türkçe sesleri → hazır kayıt
         val l = listOf(MealKaynagi.KAYIT) + Seslendir.sesler().map { it.first }
-        val simdi = if (MealKaynagi.kayitMi(a.sesAdi)) 0 else l.indexOf(a.sesAdi).coerceAtLeast(0)
+        val simdi = if (MealKaynagi.kayitMi(a.mealSesi)) 0 else l.indexOf(a.mealSesi).coerceAtLeast(0)
         val yeni = l[(simdi + 1) % l.size]
-        degis { it.copy(sesAdi = yeni) }
+        degis { it.copy(mealSesi = yeni) }
         if (yeni != MealKaynagi.KAYIT) Seslendir.secili = yeni
         if (dinlemeModu != null) { mesaj = "Meal sesi sonraki ayetten itibaren değişir"; return }
         Seslendir.sus(); Oynatici.dur()
@@ -227,8 +227,8 @@ class UygulamaDurum {
         else Seslendir.konus(listOf("ornek" to "Rahman ve Rahim olan Allah'ın adıyla."), a.sesHizi)
     }
     fun mealSesiAdi(): String {
-        if (MealKaynagi.kayitMi(a.sesAdi)) return MealKaynagi.AD
-        val l = Seslendir.sesler(); return l.firstOrNull { it.first == a.sesAdi }?.second ?: l.firstOrNull()?.second ?: "—"
+        if (MealKaynagi.kayitMi(a.mealSesi)) return MealKaynagi.AD
+        val l = Seslendir.sesler(); return l.firstOrNull { it.first == a.mealSesi }?.second ?: l.firstOrNull()?.second ?: "—"
     }
     fun sesHiziDegis() = degis { it.copy(sesHizi = when (it.sesHizi) { 1.0 -> 1.25; 1.25 -> 0.85; else -> 1.0 }) }
 

@@ -97,7 +97,7 @@ object TilavetKaynagi {
  * Dosya adı Kur'an genelindeki ayet sırası (1-6236). Ekrandaki meal de Diyanet Vakfı meali (Tanzil, tr.vakfi).
  */
 object MealKaynagi {
-    /** Kayıt kodu (Ayarlar.sesAdi); boş da kayıt sayılır. Diğer değerler telefonun TTS sesleri. */
+    /** Kayıt kodu (Ayarlar.mealSesi); boş da kayıt sayılır. Diğer değerler telefonun TTS sesleri. */
     const val KAYIT = "kayit"
     const val AD = "Hazır kayıt (Diyanet Vakfı)"
     private val AYET_SAYISI = intArrayOf(
