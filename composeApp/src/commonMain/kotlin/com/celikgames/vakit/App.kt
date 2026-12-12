@@ -344,6 +344,28 @@ fun AyarlarEkrani(d: UygulamaDurum) {
                     OutlinedButton({ d.tamZamanliAc() }) { Text("İzni aç") }
                 }
             }
+            Text("KUR'AN DİNLEME", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+            Kart {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.RecordVoiceOver, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Meali telefonun yerel sesiyle oku")
+                        Soluk(if (a.mealYerel) "Açık: telefonun metin okuma sesi" else "Kapalı: hazır kayıt (Diyanet Vakfı meali)", boyut = 13)
+                    }
+                    Switch(a.mealYerel, { d.mealYerelDegis(it) })
+                }
+                if (a.mealYerel) {
+                    if (!Seslendir.hazir()) Soluk("Telefonda Türkçe ses bulunamadı; meal hazır kayıttan okunur.", boyut = 13)
+                    else {
+                        Row(Modifier.fillMaxWidth().clickable { d.yerelSesDegis() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Ses", Modifier.weight(1f)); Soluk(d.yerelSesAdi(), boyut = 14)
+                        }
+                        Row(Modifier.fillMaxWidth().clickable { d.sesHiziDegis() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Okuma hızı", Modifier.weight(1f)); Soluk("${(a.sesHizi * 100).toInt()}%", boyut = 14)
+                        }
+                    }
+                }
+            }
             Text("GÖRÜNÜM", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
             Kart {
                 Row(Modifier.fillMaxWidth().clickable { d.temaDegis() }, verticalAlignment = Alignment.CenterVertically) {

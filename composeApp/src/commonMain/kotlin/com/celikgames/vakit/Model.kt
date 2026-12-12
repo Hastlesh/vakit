@@ -45,8 +45,11 @@ data class Ayarlar(
     val dinlemeTuru: String = "hafiz",
     val hafiz: String = "Alafasy_128kbps",
     val sesAdi: String = "", // eski telefon sesi seçimi, artık kullanılmıyor
-    /** Meal sesi: "" / "kayit" = hazır kayıt (Diyanet Vakfı); diğerleri telefonun ses kimliği */
-    val mealSesi: String = "",
+    val mealSesi: String = "", // eski deneme alanı, artık kullanılmıyor
+    /** Meal normalde hazır kayıttan (Diyanet Vakfı) okunur; true ise Ayarlar'dan açılan telefonun yerel sesi */
+    val mealYerel: Boolean = false,
+    /** Yerel ses kimliği ("" = otomatik, en iyisi) */
+    val yerelSes: String = "",
     val tema: String = "",
     val tesbih: Int = 0,
     val tesbihHedef: Int = 33,

@@ -281,8 +281,6 @@ fun SureEkrani(d: UygulamaDurum, n: Int, baslangic: Int) {
                         leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) })
                     HorizontalDivider()
                     DropdownMenuItem({ Text("Hafız: ${TilavetKaynagi.hafiz(a.hafiz).ad}") }, { d.hafizDegis() }, leadingIcon = { Icon(Icons.Rounded.Person, null) })
-                    DropdownMenuItem({ Text("Meal sesi: ${d.mealSesiAdi()}") }, { d.mealSesiDegis() }, leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) })
-                    if (!MealKaynagi.kayitMi(a.mealSesi)) DropdownMenuItem({ Text("Meal okuma hızı: ${(a.sesHizi * 100).toInt()}%") }, { d.sesHiziDegis() }, leadingIcon = { Icon(Icons.Rounded.Speed, null) })
                 }
             }
             IconButton({ d.arapcaBoyut(-2) }) { Icon(Icons.Rounded.TextDecrease, "Yazıyı küçült") }
@@ -378,7 +376,11 @@ fun DualarEkrani(d: UygulamaDurum) {
                                 if (du.sure != null) Button({ d.duaDinle(du.sure, du.ayet ?: 1) }) {
                                     Icon(Icons.Rounded.GraphicEq, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Arapçasını dinle")
                                 }
-                                if (Seslendir.hazir()) OutlinedButton({ Oynatici.dur(); Seslendir.konus(listOf("dua" to du.anlam), d.a.sesHizi) }) {
+                                val yerel = d.a.mealYerel && Seslendir.hazir()
+                                if (yerel || du.sure != null) OutlinedButton({
+                                    if (yerel) { d.dinlemeDur(); Oynatici.dur(); Seslendir.konus(listOf("dua" to du.anlam), d.a.sesHizi) }
+                                    else d.duaMealDinle(du.sure!!, du.ayet ?: 1)
+                                }) {
                                     Icon(Icons.Rounded.RecordVoiceOver, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Anlamını dinle")
                                 }
                                 if (du.sure != null) OutlinedButton({ d.sureAc(du.sure, du.ayet ?: 1) }) { Text("Kur'an'da aç") }
