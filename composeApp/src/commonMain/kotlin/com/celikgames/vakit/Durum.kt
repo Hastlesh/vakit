@@ -163,9 +163,25 @@ class UygulamaDurum {
     }
 
     private fun mealOku(n: Int, ayet: Int) {
+        if (MealKaynagi.kayitMi(a.sesAdi)) { mealKayitCal(n, ayet); return }
+        mealTelefon(n, ayet)
+    }
+
+    /** Telefonun Türkçe sesiyle meal (kayıt çalınamazsa da buna düşer) */
+    private fun mealTelefon(n: Int, ayet: Int) {
         val ic = dinlemeIcerik ?: return
         if (!Seslendir.hazir()) { if (dinlemeModu == "ikisi") ayetCal(n, ayet + 1) else dinlemeDur(); return }
         Seslendir.konus(listOf("$n:$ayet" to ic.a[ayet - 1][1]), a.sesHizi)
+    }
+
+    /** Diyanet Vakfı meali hazır kaydı (internetten) */
+    private fun mealKayitCal(n: Int, ayet: Int) {
+        Oynatici.uzak(MealKaynagi.url(n, ayet)) { ok ->
+            if (dinlenen != (n to ayet) || (dinlemeModu != "meal" && dinlemeModu != "ikisi")) return@uzak
+            if (ok) ayetCal(n, ayet + 1)
+            else if (Seslendir.hazir()) { mesaj = "Meal kaydı çalınamadı, telefonun sesiyle okunuyor"; mealTelefon(n, ayet) }
+            else { dinlemeDur(); mesaj = "Meal kaydı çalınamadı. İnternet bağlantını kontrol et." }
+        }
     }
 
     private fun hafizCal(n: Int, ayet: Int, besmele: Boolean) {
@@ -191,7 +207,7 @@ class UygulamaDurum {
         val mod = dinlemeModu
         dinlemeModu = null; dinlenen = null; dinlemeIcerik = null
         if (mod == "meal" || mod == "ikisi") Seslendir.sus()
-        if (mod == "hafiz" || mod == "ikisi") Oynatici.dur()
+        if (mod != null) Oynatici.dur()
     }
 
     /** Duadaki ayeti hafızdan dinle (Kur'an'dan alınan dualar) */
@@ -199,13 +215,21 @@ class UygulamaDurum {
     fun hafizDegis() { val c = dinlemeModu; degis { it.copy(hafiz = TilavetKaynagi.sonraki(it.hafiz)) }; if (c != null) mesaj = "Hafız sonraki ayetten itibaren değişir" }
     /** Meal sesini sıradakine geçir ve örnek okut */
     fun mealSesiDegis() {
-        val l = Seslendir.sesler(); if (l.isEmpty()) return
-        val simdi = l.indexOfFirst { it.first == Seslendir.secili }
-        val yeni = l[(simdi + 1) % l.size].first
-        Seslendir.secili = yeni; degis { it.copy(sesAdi = yeni) }
-        if (dinlemeModu == null) Seslendir.konus(listOf("ornek" to "Rahman ve Rahim olan Allah'ın adıyla."), a.sesHizi)
+        // sıra: hazır kayıt → telefonun Türkçe sesleri → hazır kayıt
+        val l = listOf(MealKaynagi.KAYIT) + Seslendir.sesler().map { it.first }
+        val simdi = if (MealKaynagi.kayitMi(a.sesAdi)) 0 else l.indexOf(a.sesAdi).coerceAtLeast(0)
+        val yeni = l[(simdi + 1) % l.size]
+        degis { it.copy(sesAdi = yeni) }
+        if (yeni != MealKaynagi.KAYIT) Seslendir.secili = yeni
+        if (dinlemeModu != null) { mesaj = "Meal sesi sonraki ayetten itibaren değişir"; return }
+        Seslendir.sus(); Oynatici.dur()
+        if (yeni == MealKaynagi.KAYIT) Oynatici.uzak(MealKaynagi.url(1, 1)) { }
+        else Seslendir.konus(listOf("ornek" to "Rahman ve Rahim olan Allah'ın adıyla."), a.sesHizi)
     }
-    fun mealSesiAdi(): String { val l = Seslendir.sesler(); return l.firstOrNull { it.first == Seslendir.secili }?.second ?: l.firstOrNull()?.second ?: "—" }
+    fun mealSesiAdi(): String {
+        if (MealKaynagi.kayitMi(a.sesAdi)) return MealKaynagi.AD
+        val l = Seslendir.sesler(); return l.firstOrNull { it.first == a.sesAdi }?.second ?: l.firstOrNull()?.second ?: "—"
+    }
     fun sesHiziDegis() = degis { it.copy(sesHizi = when (it.sesHizi) { 1.0 -> 1.25; 1.25 -> 0.85; else -> 1.0 }) }
 
     /* ---------- ezan sesi ayarları ---------- */

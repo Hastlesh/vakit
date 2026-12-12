@@ -91,3 +91,26 @@ object TilavetKaynagi {
     fun besmeleOnce(s: Int, a: Int): Boolean = a == 1 && s != 1 && s != 9
     const val KAYNAK = "EveryAyah.com"
 }
+
+/**
+ * Meal sesi: Diyanet Vakfı meali hazır kaydı, ayet ayet (AlQuran Cloud / Islamic Network, "tr.vakfi-audio").
+ * Dosya adı Kur'an genelindeki ayet sırası (1-6236). Ekrandaki meal de Diyanet Vakfı meali (Tanzil, tr.vakfi).
+ */
+object MealKaynagi {
+    /** Kayıt kodu (Ayarlar.sesAdi); boş da kayıt sayılır. Diğer değerler telefonun TTS sesleri. */
+    const val KAYIT = "kayit"
+    const val AD = "Hazır kayıt (Diyanet Vakfı)"
+    private val AYET_SAYISI = intArrayOf(
+        7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,
+        34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,
+        12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,
+        3,9,5,4,7,3,6,3,5,4,5,6,
+    )
+    fun kayitMi(sesAdi: String) = sesAdi.isEmpty() || sesAdi == KAYIT
+    fun url(s: Int, a: Int): String {
+        var sira = a
+        for (i in 0 until s - 1) sira += AYET_SAYISI[i]
+        return "https://cdn.islamic.network/quran/audio/128/tr.vakfi-audio/$sira.mp3"
+    }
+    const val KAYNAK = "alquran.cloud"
+}

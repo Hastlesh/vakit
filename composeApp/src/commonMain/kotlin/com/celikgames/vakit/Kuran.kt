@@ -39,7 +39,7 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 /*
  * Kur'an-ı Kerim ve Dualar.
  * Arapça metin: Tanzil Projesi (tanzil.net), CC BY 3.0 — metin DEĞİŞTİRİLMEDEN gösterilir, kaynak ve bağlantı Ayarlar'da.
- * Meal: Diyanet İşleri (Tanzil.net üzerinden) — yalnız ticari olmayan kullanım: Vakit ücretsiz ve reklamsız kalmalı.
+ * Meal: Diyanet Vakfı (Tanzil.net üzerinden, icerik/meal_vakfi.py; ses: alquran.cloud tr.vakfi-audio) — yalnız ticari olmayan kullanım: Vakit ücretsiz ve reklamsız kalmalı.
  * Veri: composeResources/files/kuran/NNN.json, files/dualar.json (icerik/kuran_hazirla.py üretir).
  */
 
@@ -134,7 +134,7 @@ fun KuranEkrani(d: UygulamaDurum) {
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            item { Soluk("Arapça metin: Tanzil Projesi (tanzil.net) · Meal: Diyanet İşleri", Modifier.padding(vertical = 8.dp), 12) }
+            item { Soluk("Arapça metin: Tanzil Projesi (tanzil.net) · Meal: Diyanet Vakfı", Modifier.padding(vertical = 8.dp), 12) }
         }
     }
 }
@@ -278,12 +278,11 @@ fun SureEkrani(d: UygulamaDurum, n: Int, baslangic: Int) {
                     DropdownMenuItem({ Text("Arapça + meal") }, { dinleMenu = false; if (ic != null) d.dinle("ikisi", n, bas, ic) },
                         leadingIcon = { Icon(Icons.Rounded.Headphones, null) })
                     DropdownMenuItem({ Text("Sadece meal") }, { dinleMenu = false; if (ic != null) d.dinle("meal", n, bas, ic) },
-                        leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) }, enabled = Seslendir.hazir())
+                        leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) })
                     HorizontalDivider()
                     DropdownMenuItem({ Text("Hafız: ${TilavetKaynagi.hafiz(a.hafiz).ad}") }, { d.hafizDegis() }, leadingIcon = { Icon(Icons.Rounded.Person, null) })
-                    if (Seslendir.hazir()) DropdownMenuItem({ Text("Meal sesi: ${d.mealSesiAdi()}") }, { d.mealSesiDegis() }, leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) })
-                    DropdownMenuItem({ Text("Meal okuma hızı: ${(a.sesHizi * 100).toInt()}%") }, { d.sesHiziDegis() }, leadingIcon = { Icon(Icons.Rounded.Speed, null) })
-                    if (!Seslendir.hazir()) DropdownMenuItem({ Text("Meal için telefonda Türkçe ses gerekli") }, {}, enabled = false)
+                    DropdownMenuItem({ Text("Meal sesi: ${d.mealSesiAdi()}") }, { d.mealSesiDegis() }, leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) })
+                    if (!MealKaynagi.kayitMi(a.sesAdi)) DropdownMenuItem({ Text("Meal okuma hızı: ${(a.sesHizi * 100).toInt()}%") }, { d.sesHiziDegis() }, leadingIcon = { Icon(Icons.Rounded.Speed, null) })
                 }
             }
             IconButton({ d.arapcaBoyut(-2) }) { Icon(Icons.Rounded.TextDecrease, "Yazıyı küçült") }
@@ -419,7 +418,9 @@ fun DigerEkrani(d: UygulamaDurum) {
                 Text("tanzil.net", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { uri.openUri("https://tanzil.net") })
                 Soluk("Hafız sesleri (Arapça tilavet): EveryAyah.com — internetten çalınır.", boyut = 13)
                 Text("everyayah.com", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { uri.openUri("https://everyayah.com") })
-                Soluk("Meal: Diyanet İşleri meali (Tanzil.net üzerinden). Dualardaki anlamlar sade Türkçe ile hazırlanmıştır; Kur'an'dan alınan dualarda Arapça metin ve meal birebir aynıdır.", boyut = 13)
+                Soluk("Kur'an meali: Diyanet Vakfı meali (Tanzil.net üzerinden). Sesli meal: Diyanet Vakfı meali kaydı, AlQuran Cloud / Islamic Network — internetten çalınır.", boyut = 13)
+                Text("alquran.cloud", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { uri.openUri("https://alquran.cloud") })
+                Soluk("Dualar: Kur'an'dan alınan dualarda Arapça metin Tanzil, meal Diyanet İşleri mealidir; diğer dualardaki anlamlar sade Türkçe ile hazırlanmıştır.", boyut = 13)
                 Soluk("Ezan: \"Beautiful adhan\" — Adam-synagda, Wikimedia Commons, CC0 (kamu malı). Kısa ezan bu kaydın ilk bölümüdür.", boyut = 13)
                 Soluk("Sabah ezanı: Besim Azemi, Islamic Center Malmö (2012), Wikimedia Commons, CC BY 3.0. Değişiklik: yalnız ses alındı, ses seviyesi eşitlendi, kısa sürümü kesildi.", boyut = 13)
                 Text("creativecommons.org/licenses/by/3.0", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, modifier = Modifier.clickable { uri.openUri("https://creativecommons.org/licenses/by/3.0/") })

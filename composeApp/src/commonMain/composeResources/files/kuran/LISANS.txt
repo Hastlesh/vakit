@@ -30,11 +30,11 @@
 # --------------------------------------------------------------------
 #
 #  Quran Translation
-#  Name: Diyanet İşleri
-#  Translator: Diyanet Isleri
+#  Name: Diyanet Vakfı
+#  Translator: Diyanet Vakfi
 #  Language: Turkish
-#  ID: tr.diyanet
-#  Last Update: December 27, 2011
+#  ID: tr.vakfi
+#  Last Update: June 4, 2010
 #  Source: Tanzil.net
 #
 # --------------------------------------------------------------------
