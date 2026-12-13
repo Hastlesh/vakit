@@ -24,21 +24,21 @@ class VakitAlarmi : BroadcastReceiver() {
             SesKanallari.kur(c)
             val ses = i.getStringExtra("ses") ?: "bildirim"
             val vakit = i.getIntExtra("vakit", 0)
-            // Tam ezan: önplan hizmeti okur (kesin alarmdan başlatmaya izin var); olmazsa kısa ezanlı bildirime düşer
-            if (ses == "ezan" || ses == "sabah") {
-                val s = Intent(c, EzanServisi::class.java).putExtra("baslik", baslik).putExtra("metin", i.getStringExtra("metin"))
-                    .putExtra("ses", if (ses == "ezan" && vakit == 0) "sabah" else ses)
-                if (runCatching { c.startForegroundService(s) }.isSuccess) { yenile(); return }
-            }
+            val id = (ms / 60_000 % 100_000).toInt()
             val ac = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
-            val n = Notification.Builder(c, SesKanallari.kanal(ses, vakit))
+            val b = Notification.Builder(c, SesKanallari.kanal(ses, vakit))
                 .setSmallIcon(R.drawable.bildirim)
                 .setContentTitle(baslik)
                 .setContentText(i.getStringExtra("metin"))
                 .setContentIntent(ac).setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_REMINDER)
-                .build()
-            c.getSystemService(NotificationManager::class.java).notify((ms / 60_000 % 100_000).toInt(), n)
+            // Tam ezan bildirimin sesidir: "Durdur" ya da bildirimi kaydırmak ezanı susturur
+            if (ses == "ezan" || ses == "sabah") {
+                val dur = PendingIntent.getBroadcast(c, id, Intent(c, EzanDurdur::class.java).putExtra("id", id),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                b.addAction(Notification.Action.Builder(null, "Durdur", dur).build())
+            }
+            c.getSystemService(NotificationManager::class.java).notify(id, b.build())
         }
         yenile()
     }

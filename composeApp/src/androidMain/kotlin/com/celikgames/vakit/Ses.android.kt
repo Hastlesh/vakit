@@ -113,6 +113,8 @@ object SesKanallari {
     const val KISA_SABAH = "vakit_kisa_sabah"
     const val ZIL = "vakit_zil"
     const val EZAN_OKUNUYOR = "vakit_ezan_okunuyor"
+    const val TAM_EZAN = "vakit_tam_ezan"
+    const val TAM_SABAH = "vakit_tam_sabah"
 
     fun kur(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java)
@@ -132,78 +134,26 @@ object SesKanallari {
         kanal(KISA_EZAN, "Kısa ezan", "Vakit girince kısa ezan", "kisa_ezan")
         kanal(KISA_SABAH, "Kısa sabah ezanı", "İmsak vakti girince kısa sabah ezanı", "kisa_sabah")
         kanal(ZIL, "Vakit öncesi zil", "Vakitten önce yumuşak zil", "zil")
-        kanal(EZAN_OKUNUYOR, "Ezan okunuyor", "Tam ezan okunurken durdurma düğmesi", null, sessiz = true, onem = NotificationManager.IMPORTANCE_LOW)
+        kanal(TAM_EZAN, "Ezan (tam)", "Vakit girince ezanın tamamı okunur", "ezan_normal")
+        kanal(TAM_SABAH, "Sabah ezanı (tam)", "İmsak vakti girince sabah ezanının tamamı okunur", "ezan_sabah")
+        // eski sürümün önplan hizmeti kanalı artık kullanılmıyor
+        runCatching { nm.deleteNotificationChannel(EZAN_OKUNUYOR) }
     }
 
-    /** ses kimliği → kanal (tam ezan hizmeti başlatılamazsa kısa ezana düşer) */
+    /** ses kimliği → kanal. Tam ezan bildirimin kendi sesidir: bildirimi kaydırınca ya da "Durdur"a basınca susar. */
     fun kanal(ses: String, vakit: Int): String = when (ses) {
-        "ezan", "kisa" -> if (vakit == 0) KISA_SABAH else KISA_EZAN
-        "sabah" -> KISA_SABAH
+        "ezan" -> if (vakit == 0) TAM_SABAH else TAM_EZAN
+        "sabah" -> TAM_SABAH
+        "kisa" -> if (vakit == 0) KISA_SABAH else KISA_EZAN
         "zil" -> ZIL
         "sessiz" -> SESSIZ
         else -> VARSAYILAN
     }
 }
 
-/**
- * Tam ezan: önplan hizmeti (bildirimde "Durdur"). Telefon sessiz/titreşimdeyse ezan okunmaz, yalnız bildirim kalır.
- * Ses alarm kanalından çalar (müzik sesi kısık olsa da duyulsun).
- */
-class EzanServisi : Service() {
-    private var mp: MediaPlayer? = null
-
-    override fun onBind(i: Intent?): IBinder? = null
-
-    override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
-        if (i?.action == DURDUR) { durdur(); return START_NOT_STICKY }
-        AndroidBaglam.kur(this)
-        SesKanallari.kur(this)
-        val baslik = i?.getStringExtra("baslik") ?: "Ezan"
-        val metin = i?.getStringExtra("metin") ?: ""
-        val ses = i?.getStringExtra("ses") ?: "ezan"
-        val dur = PendingIntent.getService(this, 7, Intent(this, EzanServisi::class.java).setAction(DURDUR), PendingIntent.FLAG_IMMUTABLE)
-        val ac = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(this, SesKanallari.EZAN_OKUNUYOR)
-            .setSmallIcon(R.drawable.bildirim).setContentTitle(baslik).setContentText(metin)
-            .setContentIntent(ac).setDeleteIntent(dur).setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Durdur", dur).build())
-            .build()
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NOT_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(NOT_ID, n)
-
-        val am = getSystemService(AudioManager::class.java)
-        if (am.ringerMode != AudioManager.RINGER_MODE_NORMAL) { birakVeBildir(baslik, metin); return START_NOT_STICKY }
-        val id = resources.getIdentifier(if (ses == "sabah") "ezan_sabah" else "ezan_normal", "raw", packageName)
-        runCatching {
-            val m = MediaPlayer()
-            m.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            resources.openRawResourceFd(id).use { fd -> m.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
-            m.setOnCompletionListener { birakVeBildir(baslik, metin) }
-            m.prepare(); m.start()
-            mp = m
-        }.onFailure { birakVeBildir(baslik, metin) }
-        return START_NOT_STICKY
-    }
-
-    /** Ezan bitince / sessizde: kalıcı "okunuyor" bildirimini normal vakit bildirimine çevir */
-    private fun birakVeBildir(baslik: String, metin: String) {
-        runCatching { mp?.release() }; mp = null
-        val ac = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(this, SesKanallari.SESSIZ).setSmallIcon(R.drawable.bildirim).setContentTitle(baslik).setContentText(metin)
-            .setContentIntent(ac).setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER).build()
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        getSystemService(NotificationManager::class.java).notify(NOT_ID + 1, n)
-        stopSelf()
-    }
-
-    private fun durdur() {
-        runCatching { mp?.stop() }; runCatching { mp?.release() }; mp = null
-        stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
-    }
-
-    override fun onDestroy() { runCatching { mp?.release() }; mp = null; super.onDestroy() }
-
-    companion object {
-        const val DURDUR = "com.celikgames.vakit.EZAN_DURDUR"
-        private const val NOT_ID = 4242
+/** Tam ezan bildirimindeki "Durdur": bildirimi kaldırır, bildirimle birlikte ezan sesi de susar. */
+class EzanDurdur : android.content.BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        c.getSystemService(NotificationManager::class.java).cancel(i.getIntExtra("id", 0))
     }
 }
