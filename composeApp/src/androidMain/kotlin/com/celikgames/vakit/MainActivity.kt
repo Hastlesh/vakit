@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         AndroidBaglam.bildirimIzniIste = { s ->
             if (Build.VERSION.SDK_INT >= 33) { bildirimSonuc = s; bildirimPenceresi.launch(Manifest.permission.POST_NOTIFICATIONS) } else s(true)
         }
-        AndroidBaglam.konumIzniIste = { s -> konumSonuc = s; konumPenceresi.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) }
+        AndroidBaglam.konumIzniIste = { s -> konumSonuc = s; konumPenceresi.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)) }
         Bildirimler.kanalKur()
         Seslendir.kur(this)
         durum = UygulamaDurum()

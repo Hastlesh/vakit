@@ -74,7 +74,9 @@ actual object KonumServisi {
         val lm = AndroidBaglam.ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         var bitti = false
         fun ver(l: Location?) { if (bitti) return; bitti = true; ana.post { sonuc(l?.let { it.latitude to it.longitude }) } }
-        val saglayici = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        // Yalnız yaklaşık konum izni var (vakit hesabına yeter); Android 12 öncesinde GPS sağlayıcısı hassas izin ister
+        val adaylar = if (Build.VERSION.SDK_INT >= 31) listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER) else listOf(LocationManager.NETWORK_PROVIDER)
+        val saglayici = adaylar.firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
         val son = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER)
             .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
         if (saglayici == null) { ver(son); return }

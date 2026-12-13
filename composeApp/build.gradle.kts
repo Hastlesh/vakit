@@ -46,7 +46,7 @@ android {
         applicationId = "com.celikgames.vakit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
+        versionCode = 5
         versionName = "1.2"
     }
     buildFeatures { buildConfig = true }
