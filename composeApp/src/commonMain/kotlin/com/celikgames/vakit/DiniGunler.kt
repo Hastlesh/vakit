@@ -148,7 +148,7 @@ object NamazTakip {
     fun oku(): NamazKayit = Depo.oku("namaz")?.let { runCatching { JSON.decodeFromString(NamazKayit.serializer(), it) }.getOrNull() } ?: NamazKayit()
     fun yaz(k: NamazKayit) {
         // yalnız son 400 gün tutulur
-        val g = if (k.gunler.size > 400) k.gunler.toSortedMap().entries.toList().takeLast(400).associate { it.key to it.value } else k.gunler
+        val g = if (k.gunler.size > 400) k.gunler.entries.sortedBy { it.key }.takeLast(400).associate { it.key to it.value } else k.gunler
         Depo.yaz("namaz", JSON.encodeToString(NamazKayit.serializer(), k.copy(gunler = g)))
     }
     /** Arka arkaya 5 vakti de kılınan gün sayısı (bugün tamamlanmadıysa dünden geriye sayılır) */
