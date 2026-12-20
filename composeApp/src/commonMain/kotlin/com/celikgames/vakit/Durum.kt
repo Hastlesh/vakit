@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 /** Alt menüde ilk 5 sekme görünür; İmsakiye, Tesbih ve Esmâ "Diğer" sekmesinden açılır */
 enum class Sekme(val ad: String) {
     Vakitler("Vakitler"), Kuran("Kur'an"), Dualar("Dualar"), Kible("Kıble"), Diger("Diğer"),
-    Imsakiye("İmsakiye"), Tesbih("Tesbih"), Esma("Esmâ");
+    Imsakiye("İmsakiye"), Tesbih("Tesbih"), Esma("Esmâ"), DiniGunler("Dini Günler"), Kaza("Kaza Namazları");
 
     companion object { val ALT = listOf(Vakitler, Kuran, Dualar, Kible, Diger) }
 }
@@ -33,6 +33,21 @@ class UygulamaDurum {
     var tamZamanli by mutableStateOf(Bildirimler.tamZamanli()); private set
     /** Uygulama her öne geldiğinde artar (pusula yeniden başlasın) */
     var oneGeldi by mutableStateOf(0); private set
+    /** namaz takibi + kaza borcu (yalnız bu telefonda) */
+    var namaz by mutableStateOf(NamazTakip.oku()); private set
+
+    fun namazIsaretle(gun: kotlinx.datetime.LocalDate, i: Int) {
+        val m = (namaz.gunler[gun.toString()] ?: 0) xor (1 shl i)
+        namaz = namaz.copy(gunler = namaz.gunler + (gun.toString() to m)); NamazTakip.yaz(namaz)
+        if (m == 31) { titret(true); mesaj = "Allah kabul etsin. Bugünün 5 vakti tamam." } else titret(false)
+    }
+    fun kazaDegis(i: Int, fark: Int) {
+        namaz = namaz.copy(kaza = namaz.kaza.mapIndexed { j, v -> if (j == i) (v + fark).coerceIn(0, 99_999) else v }); NamazTakip.yaz(namaz); titret(false)
+    }
+    fun kazaTopluEkle(gun: Int) {
+        namaz = namaz.copy(kaza = namaz.kaza.map { (it + gun).coerceAtMost(99_999) }); NamazTakip.yaz(namaz)
+        mesaj = "$gun günlük kaza eklendi"
+    }
 
     init { if (a.konum != null) { Takvim.bildirimleriKur(); pencereGuncelle() } }
 
@@ -99,6 +114,7 @@ class UygulamaDurum {
     fun tamZamanliAc() = Bildirimler.tamZamanliAyarAc()
 
     /* ---------- tema ---------- */
+    fun namazTakibiDegis(acik: Boolean) = degis { it.copy(namazTakibi = acik) }
     fun temaDegis() = degis { it.copy(tema = when (it.tema) { "" -> "acik"; "acik" -> "koyu"; else -> "" }) }
 
     /* ---------- tesbih ---------- */

@@ -402,6 +402,8 @@ fun DigerEkrani(d: UygulamaDurum) {
         Ust("Diğer") { IconButton({ d.ekran = Ekran.Ayarlar }) { Icon(Icons.Rounded.Settings, "Ayarlar") } }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(
+                Triple(Sekme.DiniGunler, Icons.Rounded.Celebration, "Kandiller, bayramlar, Ramazan ve Kadir Gecesi"),
+                Triple(Sekme.Kaza, Icons.Rounded.TaskAlt, "Kaza namazı borcunu say ve düş"),
                 Triple(Sekme.Imsakiye, Icons.Rounded.CalendarMonth, "Aylık vakit tablosu, imsak ve iftar"),
                 Triple(Sekme.Tesbih, Icons.Rounded.TouchApp, "Dokunarak zikir say"),
                 Triple(Sekme.Esma, Icons.Rounded.AutoStories, "Allah'ın 99 ismi ve anlamları"),

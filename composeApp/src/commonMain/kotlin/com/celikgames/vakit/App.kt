@@ -50,6 +50,8 @@ fun App(d: UygulamaDurum) {
                             Sekme.Imsakiye -> ImsakiyeEkrani(d)
                             Sekme.Tesbih -> TesbihEkrani(d)
                             Sekme.Esma -> EsmaEkrani(d)
+                            Sekme.DiniGunler -> DiniGunlerEkrani(d)
+                            Sekme.Kaza -> KazaEkrani(d)
                         }
                     }
                     d.mesaj?.let { m ->
@@ -144,6 +146,8 @@ fun VakitlerEkrani(d: UygulamaDurum) {
                     }
                 }
             }
+            if (d.a.namazTakibi) NamazTakibiKarti(d, bugun, durum.simdiki)
+            YaklasanDiniGunKarti(d, bugun)
             if (d.a.bildirim.none { it } || !d.bildirimIzni) {
                 Kart {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -371,6 +375,12 @@ fun AyarlarEkrani(d: UygulamaDurum) {
                 Row(Modifier.fillMaxWidth().clickable { d.temaDegis() }, verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Contrast, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp))
                     Text("Tema", Modifier.weight(1f)); Soluk(when (a.tema) { "acik" -> "Açık"; "koyu" -> "Koyu"; else -> "Telefona uy" }, boyut = 14)
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = .5f))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.TaskAlt, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) { Text("Namaz takibi"); Soluk("Vakitler ekranında bugün kıldıklarını işaretle", boyut = 12) }
+                    Switch(a.namazTakibi, { d.namazTakibiDegis(it) })
                 }
             }
             Kart {

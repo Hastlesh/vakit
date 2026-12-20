@@ -51,6 +51,8 @@ data class Ayarlar(
     /** Yerel ses kimliği ("" = otomatik, en iyisi) */
     val yerelSes: String = "",
     val tema: String = "",
+    /** Vakitler ekranında "Bugün kıldıklarım" kartı */
+    val namazTakibi: Boolean = true,
     val tesbih: Int = 0,
     val tesbihHedef: Int = 33,
     val tesbihToplam: Int = 0,
